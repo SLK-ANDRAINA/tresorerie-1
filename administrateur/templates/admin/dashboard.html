@@ -1,11 +1,25 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load formats %}
 
 {% block content %}
 <div id="dashboard" class="content-section">
     <h1>DASHBOARD</h1>
-    <div class="date">
-        <input type="date">
+    <div class="filtres" role="search" aria-label="Filtres des opérations">
+        <label for="filtre-date-debut">Du
+            <input type="date" id="filtre-date-debut" aria-label="Date de début">
+        </label>
+        <label for="filtre-date-fin">Au
+            <input type="date" id="filtre-date-fin" aria-label="Date de fin">
+        </label>
+        <label for="filtre-operation">Type
+            <select id="filtre-operation" aria-label="Type d'opération">
+                <option value="">Tous</option>
+                <option value="Entrée">Entrées</option>
+                <option value="Sortie">Sorties</option>
+            </select>
+        </label>
+        <button type="button" id="filtre-reset" class="filtre-reset">Réinitialiser</button>
     </div>
     <div class="insights">
         <!-- Caisse Total -->
@@ -18,10 +32,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Caisse Total</h3>
-                    <h1 id="total-caisse-affichage">{{ total_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-caisse-affichage">{{ total_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Grande Caisse -->
@@ -34,10 +48,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Grande Caisse Total</h3>
-                    <h1 id="total-grande-caisse-affichage">{{ total_grande_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-grande-caisse-affichage">{{ total_grande_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Petite Caisse -->
@@ -50,10 +64,32 @@
             <div class="middle">
                 <div class="left">
                     <h3>Petite Caisse Total</h3>
-                    <h1 id="total-petite-caisse-affichage">{{ total_petite_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-petite-caisse-affichage">{{ total_petite_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+    </div>
+
+    <!-- Graphique entrées / sorties par mois -->
+    <div class="graphique-card" id="graphique-mensuel">
+        <div class="graphique-entete">
+            <h2>Entrées et sorties (6 derniers mois)</h2>
+            <div class="graphique-legende">
+                <span><i class="puce entree"></i> Entrées</span>
+                <span><i class="puce sortie"></i> Sorties</span>
+            </div>
+        </div>
+        <div class="graphique">
+            {% for m in graphique %}
+            <div class="graphique-colonne">
+                <div class="barres">
+                    <div class="barre entree" style="height: {{ m.h_entrees }}%" title="Entrées : {{ m.entrees|ar }}"></div>
+                    <div class="barre sortie" style="height: {{ m.h_sorties }}%" title="Sorties : {{ m.sorties|ar }}"></div>
+                </div>
+                <span class="graphique-label">{{ m.label }}</span>
+            </div>
+            {% endfor %}
         </div>
     </div>
 
@@ -74,10 +110,10 @@
                 {% for op in operations_recentes %}
                 <tr>
                     <td>{{ op.type_caisse }}</td>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -100,9 +136,9 @@
             </thead>
             <tbody>
                 <tr>
-                    <td id="resume-grande-caisse">{{ total_grande_caisse|floatformat:0 }} ar</td>
-                    <td id="resume-petite-caisse">{{ total_petite_caisse|floatformat:0 }} ar</td>
-                    <td id="resume-total-caisse">{{ total_caisse|floatformat:0 }} ar</td>
+                    <td id="resume-grande-caisse">{{ total_grande_caisse|ar }}</td>
+                    <td id="resume-petite-caisse">{{ total_petite_caisse|ar }}</td>
+                    <td id="resume-total-caisse">{{ total_caisse|ar }}</td>
                 </tr>
             </tbody>
         </table>
@@ -126,10 +162,10 @@
             <tbody>
                 {% for op in operations_grande %}
                 <tr>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -155,10 +191,10 @@
             <tbody>
                 {% for op in operations_petite %}
                 <tr>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -170,7 +206,7 @@
 <!-- Pop-up Grande Caisse -->
 <div id="popup-container-gc" class="popup-container popup-hidden">
     <div class="popup">
-        <span class="popup-close" onclick="hidePopup('gc')">×</span>
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('gc')">×</span>
         <h3>Ajouter à la Grande Caisse</h3>
         <form id="form-gc">
             {% csrf_token %}
@@ -193,6 +229,7 @@
             <label for="montant-gc">Montant en Ar :</label>
             <input type="number" id="montant-gc" name="montant" step="500" required>
 
+            <p class="popup-solde" id="apercu-solde-gc" aria-live="polite"></p>
             <button class="popup" type="button" onclick="submitForm('gc')">Ajouter</button>
         </form>
     </div>
@@ -201,7 +238,7 @@
 <!-- Pop-up Petite Caisse -->
 <div id="popup-container-pc" class="popup-container popup-hidden">
     <div class="popup">
-        <span class="popup-close" onclick="hidePopup('pc')">×</span>
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('pc')">×</span>
         <h3>Ajouter à la Petite Caisse</h3>
         <form id="form-pc">
             {% csrf_token %}
@@ -224,6 +261,7 @@
             <label for="montant-pc">Montant en Ar :</label>
             <input type="number" id="montant-pc" name="montant" step="500" required>
 
+            <p class="popup-solde" id="apercu-solde-pc" aria-live="polite"></p>
             <button class="popup" type="button" onclick="submitForm('pc')">Ajouter</button>
         </form>
     </div>

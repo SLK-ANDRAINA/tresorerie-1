@@ -1,25 +1,10 @@
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from django.db.models import Sum
 from datetime import datetime
 from tresorerie.decorators import role_required
 from tresorerie.models import Caisse
-
-
-def calcul_total(type_caisse):
-    """Calcule le total (entrées - sorties) pour une caisse donnée."""
-    entrees = Caisse.objects.filter(
-        type_caisse=type_caisse,
-        type_operation='Entrée'
-    ).aggregate(total=Sum('somme'))['total'] or 0
-
-    sorties = Caisse.objects.filter(
-        type_caisse=type_caisse,
-        type_operation='Sortie'
-    ).aggregate(total=Sum('somme'))['total'] or 0
-
-    return float(entrees - sorties)
+from tresorerie.statistiques import calcul_total, graphique_mensuel
 
 
 @role_required('admin')
@@ -29,9 +14,10 @@ def admin_dashboard_view(request):
     total_petite_caisse = calcul_total('Petite Caisse')
     total_caisse = total_grande_caisse + total_petite_caisse
 
-    operations_grande = Caisse.objects.filter(type_caisse='Grande Caisse')[:10]
-    operations_petite = Caisse.objects.filter(type_caisse='Petite Caisse')[:10]
-    operations_recentes = Caisse.objects.all()[:10]
+    # Toutes les opérations sont envoyées : DataTables gère la pagination et la recherche
+    operations_grande = Caisse.objects.filter(type_caisse='Grande Caisse')
+    operations_petite = Caisse.objects.filter(type_caisse='Petite Caisse')
+    operations_recentes = Caisse.objects.all()
 
     context = {
         'total_caisse': total_caisse,
@@ -40,6 +26,7 @@ def admin_dashboard_view(request):
         'operations_grande': operations_grande,
         'operations_petite': operations_petite,
         'operations_recentes': operations_recentes,
+        'graphique': graphique_mensuel(),
     }
     return render(request, 'admin/dashboard.html', context)
 

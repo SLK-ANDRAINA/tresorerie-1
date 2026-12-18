@@ -15,25 +15,25 @@
             {% for message in messages %}
                 <div class="message {{ message.tags }}">
                     <span>{{ message }}</span>
-                    <button class="message-close" onclick="this.parentElement.remove()">×</button>
+                    <button class="message-close" aria-label="Fermer la notification" onclick="this.parentElement.remove()">×</button>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <div class="container" id="container">
+    <div class="container{% if signup_active %} active{% endif %}" id="container">
         <!-- ===== FORMULAIRE INSCRIPTION ===== -->
         <div class="form-container sign-up">
             <form method="POST">
                 {% csrf_token %}
                 <h1>Créer un compte</h1>
 
-                <input type="text" placeholder="Nom" name="nom" id="nom" required>
-                <input type="email" placeholder="Email" name="mail" id="mail-signup" required>
+                <input type="text" placeholder="Nom" name="nom" id="nom" value="{{ nom|default:'' }}" aria-label="Nom" autocomplete="name" required>
+                <input type="email" placeholder="Email" name="mail" id="mail-signup" value="{{ email|default:'' }}" aria-label="Email d'inscription" autocomplete="email" required>
 
                 <!-- Mot de passe avec œil + force -->
                 <div class="password-field">
-                    <input type="password" placeholder="Mot de passe" name="mdp" id="mdp-signup" required>
+                    <input type="password" placeholder="Mot de passe" name="mdp" id="mdp-signup" aria-label="Mot de passe" autocomplete="new-password" required>
                     <span class="toggle-password" onclick="togglePassword('mdp-signup', this)">
                         <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
                             <path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>
@@ -54,7 +54,7 @@
 
                 <!-- Confirmation mot de passe -->
                 <div class="password-field">
-                    <input type="password" placeholder="Confirmer le mot de passe" name="mdpverif" id="mdpverif" required>
+                    <input type="password" placeholder="Confirmer le mot de passe" name="mdpverif" id="mdpverif" aria-label="Confirmer le mot de passe" autocomplete="new-password" required>
                     <span class="toggle-password" onclick="togglePassword('mdpverif', this)">
                         <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
                             <path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>
@@ -66,11 +66,11 @@
                 </div>
                 <span class="password-match" id="password-match"></span>
 
-                <input type="text" placeholder="Identifiant de l'administrateur" name="imAdmin" id="imAdmin" required>
+                <input type="text" placeholder="Identifiant de l'administrateur" name="imAdmin" id="imAdmin" aria-label="Identifiant de l'administrateur" autocomplete="off" required>
 
                 <!-- Mot de passe Admin avec œil -->
                 <div class="password-field">
-                    <input type="password" placeholder="Mot de passe de l'administrateur" name="mdpAdmin" id="mdpAdmin" required>
+                    <input type="password" placeholder="Mot de passe de l'administrateur" name="mdpAdmin" id="mdpAdmin" aria-label="Mot de passe de l'administrateur" autocomplete="off" required>
                     <span class="toggle-password" onclick="togglePassword('mdpAdmin', this)">
                         <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
                             <path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>
@@ -92,11 +92,11 @@
                 {% csrf_token %}
                 <h1>Connexion</h1>
 
-                <input type="email" placeholder="Email" name="mail" id="mail-login" required>
+                <input type="email" placeholder="Email" name="mail" id="mail-login" aria-label="Email de connexion" autocomplete="email" required>
 
                 <!-- Mot de passe avec œil -->
                 <div class="password-field">
-                    <input type="password" placeholder="Mot de passe" name="mdp" id="mdp-login" required>
+                    <input type="password" placeholder="Mot de passe" name="mdp" id="mdp-login" aria-label="Mot de passe de connexion" autocomplete="current-password" required>
                     <span class="toggle-password" onclick="togglePassword('mdp-login', this)">
                         <svg class="eye-open" xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20">
                             <path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>

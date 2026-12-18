@@ -13,20 +13,23 @@ def home_view(request):
     return render(request, 'home.html')
 
 def signup_view(request):
-    if request.method=="POST":
+    context = {}
+    if request.method == "POST":
         admin_im = request.POST['imAdmin']
         admin_password = request.POST['mdpAdmin']
         username = request.POST['nom']
         email = request.POST['mail']
         password = request.POST['mdp']
         password2 = request.POST['mdpverif']
+        # Réafficher le panneau d'inscription avec les champs saisis en cas d'erreur
+        context = {'signup_active': True, 'nom': username, 'email': email}
         admin_user = authenticate(username=admin_im, password=admin_password)
         if admin_user is not None and admin_user.is_superuser:
             if password == password2:
                 if CustomUser.objects.filter(email=email).exists():
                     messages.error(request, "Email déja utilisé")
                 else:
-                    user = CustomUser.objects.create_user(username=username,email=email, password=password)
+                    user = CustomUser.objects.create_user(username=username, email=email, password=password)
                     user.save()
                     messages.success(request, 'Inscription réussie. Vous pouvez maintenant vous connecter.')
                     return redirect('home')
@@ -34,7 +37,7 @@ def signup_view(request):
                 messages.error(request, 'Les mots de passe ne correspondent pas.')
         else:
             messages.error(request, 'Authentification administrateur échouée.')
-    return render(request, 'home.html')
+    return render(request, 'home.html', context)
 
 def login_view(request):
     if request.method == "POST":
@@ -61,6 +64,6 @@ def login_view(request):
 
 def logout_view(request):
     logout(request)
-    messages.success(request, "Déconnexion Réussi!")
+    messages.success(request, "Déconnexion réussie !")
     return redirect('home')
 

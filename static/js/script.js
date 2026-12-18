@@ -24,7 +24,8 @@ function getCookie(name) {
  * Formate un nombre avec séparateurs de milliers (ex: 1000000 → "1 000 000")
  */
 function formaterMontant(nombre) {
-    return Math.round(nombre).toLocaleString('fr-FR').replace(/,/g, ' ');
+    // Espaces simples pour un rendu identique au filtre Django 'ar' (ex: 1 250 000 ar)
+    return Math.round(nombre).toLocaleString('fr-FR').replace(/[\u202f\u00a0,]/g, ' ');
 }
 
 // ===================================================================
@@ -58,6 +59,8 @@ function showPopup(typeCaisse) {
     if (dateInput && !dateInput.value) {
         dateInput.value = new Date().toISOString().split('T')[0];
     }
+
+    mettreAJourApercuSolde(typeCaisse === 'Grande Caisse' ? 'gc' : 'pc');
 }
 
 /**
@@ -73,8 +76,71 @@ function hidePopup(type) {
     }
     if (form) {
         form.reset();
+        effacerErreurs(form);
     }
 }
+
+// ===================================================================
+// MESSAGES D'ERREUR SOUS LES CHAMPS
+// ===================================================================
+
+function afficherErreurChamp(input, message) {
+    let erreur = input.nextElementSibling;
+    if (!erreur || !erreur.classList.contains('field-error')) {
+        erreur = document.createElement('small');
+        erreur.className = 'field-error';
+        input.insertAdjacentElement('afterend', erreur);
+    }
+    erreur.textContent = message;
+    input.classList.add('champ-invalide');
+}
+
+function effacerErreurs(form) {
+    form.querySelectorAll('.field-error').forEach(el => el.remove());
+    form.querySelectorAll('.champ-invalide').forEach(el => el.classList.remove('champ-invalide'));
+}
+
+// ===================================================================
+// APERÇU DU SOLDE DANS LE POP-UP
+// ===================================================================
+
+function lireTotalAffiche(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return 0;
+    const chiffres = el.textContent.replace(/[^0-9-]/g, '');
+    return chiffres ? Number(chiffres) : 0;
+}
+
+function mettreAJourApercuSolde(type) {
+    const form = document.getElementById('form-' + type);
+    const zone = document.getElementById('apercu-solde-' + type);
+    if (!form || !zone) return;
+
+    const idTotal = type === 'gc' ? 'total-grande-caisse-affichage' : 'total-petite-caisse-affichage';
+    const actuel = lireTotalAffiche(idTotal);
+    const montant = parseFloat(form.querySelector('[name="montant"]').value) || 0;
+    const operation = form.querySelector('[name="type"]').value;
+    const nouveau = operation === 'Entrée' ? actuel + montant : actuel - montant;
+
+    if (montant <= 0) {
+        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' ar';
+    } else {
+        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' ar → Après opération : ' + formaterMontant(nouveau) + ' ar';
+    }
+    zone.classList.toggle('negatif', nouveau < 0);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    ['gc', 'pc'].forEach(type => {
+        const form = document.getElementById('form-' + type);
+        if (!form) return;
+        form.querySelector('[name="montant"]').addEventListener('input', () => mettreAJourApercuSolde(type));
+        form.querySelector('[name="type"]').addEventListener('change', () => mettreAJourApercuSolde(type));
+        form.querySelectorAll('input, select').forEach(champ => {
+            champ.addEventListener('input', () => effacerErreurs(form));
+        });
+    });
+});
 
 // ===================================================================
 // SOUMISSION DU FORMULAIRE (AJAX)
@@ -92,23 +158,29 @@ function submitForm(type) {
         return;
     }
 
-    // Validation basique côté client
-    const montant = form.querySelector('[name="montant"]').value;
-    const motif = form.querySelector('[name="motif"]').value.trim();
-    const date = form.querySelector('[name="date"]').value;
+    // Validation côté client avec messages sous les champs
+    effacerErreurs(form);
+    const champMontant = form.querySelector('[name="montant"]');
+    const champMotif = form.querySelector('[name="motif"]');
+    const champDate = form.querySelector('[name="date"]');
+    const montant = champMontant.value;
+    const motif = champMotif.value.trim();
+    const date = champDate.value;
+    let valide = true;
 
     if (!montant || parseFloat(montant) <= 0) {
-        alert('⚠️ Veuillez entrer un montant valide.');
-        return;
+        afficherErreurChamp(champMontant, 'Veuillez entrer un montant supérieur à zéro.');
+        valide = false;
     }
     if (!motif) {
-        alert('⚠️ Veuillez entrer un motif.');
-        return;
+        afficherErreurChamp(champMotif, 'Veuillez entrer un motif.');
+        valide = false;
     }
     if (!date) {
-        alert('⚠️ Veuillez entrer une date.');
-        return;
+        afficherErreurChamp(champDate, 'Veuillez entrer une date.');
+        valide = false;
     }
+    if (!valide) return;
 
     const formData = new FormData(form);
     const submitBtn = form.querySelector('button[type="button"]');
@@ -164,30 +236,38 @@ function submitForm(type) {
 function ajouterLigneTableau(type, data) {
     const typeCaisseComplet = type === 'gc' ? 'Grande Caisse' : 'Petite Caisse';
     const montantFormate = formaterMontant(data.somme) + ' ar';
+    const classeOperation = data.type_operation === 'Entrée' ? 'entree' : 'sortie';
+    const typeOperationHtml = '<span class="badge-operation ' + classeOperation + '">' + data.type_operation + '</span>';
 
     // 1. Tableau spécifique (Grande Caisse ou Petite Caisse)
     const tableSpecifiqueId = type === 'gc' ? 'table-grande-caisse' : 'table-petite-caisse';
     const tableSpecifique = document.getElementById(tableSpecifiqueId);
 
     if (tableSpecifique && $.fn.DataTable.isDataTable(tableSpecifique)) {
-        $(tableSpecifique).DataTable().row.add([
-            data.type_operation,
+        const tableApi = $(tableSpecifique).DataTable();
+        const nouvelleLigne = tableApi.row.add([
+            typeOperationHtml,
             data.date,
             data.motif,
             montantFormate
-        ]).draw(false);
+        ]);
+        nouvelleLigne.draw(false);
+        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
     }
 
     // 2. Tableau des opérations récentes (dashboard)
     const tableRecent = document.getElementById('table-recent');
     if (tableRecent && $.fn.DataTable.isDataTable(tableRecent)) {
-        $(tableRecent).DataTable().row.add([
+        const tableApi = $(tableRecent).DataTable();
+        const nouvelleLigne = tableApi.row.add([
             typeCaisseComplet,
-            data.type_operation,
+            typeOperationHtml,
             data.date,
             data.motif,
             montantFormate
-        ]).draw(false);
+        ]);
+        nouvelleLigne.draw(false);
+        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
     }
 }
 
@@ -229,13 +309,13 @@ function afficherNotification(message, type = 'success') {
         notif.id = 'notification-popup';
         notif.style.cssText = `
             position: fixed;
-            top: 20px;
+            top: 56px;
             right: 20px;
             padding: 15px 25px;
             border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             z-index: 9999;
-            font-family: Verdana, Geneva, Tahoma, sans-serif;
+            font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
             font-size: 14px;
             font-weight: 600;
             color: white;
