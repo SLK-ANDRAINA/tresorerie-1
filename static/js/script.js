@@ -24,7 +24,7 @@ function getCookie(name) {
  * Formate un nombre avec séparateurs de milliers (ex: 1000000 → "1 000 000")
  */
 function formaterMontant(nombre) {
-    // Espaces simples pour un rendu identique au filtre Django 'ar' (ex: 1 250 000 ar)
+    // Espaces simples pour un rendu identique au filtre Django 'ar' (ex: 1 250 000 Ar)
     return Math.round(nombre).toLocaleString('fr-FR').replace(/[\u202f\u00a0,]/g, ' ');
 }
 
@@ -123,9 +123,9 @@ function mettreAJourApercuSolde(type) {
     const nouveau = operation === 'Entrée' ? actuel + montant : actuel - montant;
 
     if (montant <= 0) {
-        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' ar';
+        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' Ar';
     } else {
-        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' ar → Après opération : ' + formaterMontant(nouveau) + ' ar';
+        zone.textContent = 'Solde actuel : ' + formaterMontant(actuel) + ' Ar → Après opération : ' + formaterMontant(nouveau) + ' Ar';
     }
     zone.classList.toggle('negatif', nouveau < 0);
 }
@@ -235,7 +235,7 @@ function submitForm(type) {
  */
 function ajouterLigneTableau(type, data) {
     const typeCaisseComplet = type === 'gc' ? 'Grande Caisse' : 'Petite Caisse';
-    const montantFormate = formaterMontant(data.somme) + ' ar';
+    const montantFormate = formaterMontant(data.somme) + ' Ar';
     const classeOperation = data.type_operation === 'Entrée' ? 'entree' : 'sortie';
     const typeOperationHtml = '<span class="badge-operation ' + classeOperation + '">' + data.type_operation + '</span>';
 
@@ -287,7 +287,7 @@ function mettreAJourTotaux(totaux) {
     elementsToUpdate.forEach(item => {
         const el = document.getElementById(item.id);
         if (el) {
-            el.textContent = formaterMontant(item.valeur) + ' ar';
+            el.textContent = formaterMontant(item.valeur) + ' Ar';
         }
     });
 }

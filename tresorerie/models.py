@@ -69,4 +69,4 @@ class Caisse(models.Model):
         ordering = ['-date', '-created_at']
 
     def __str__(self):
-        return f"{self.type_caisse} - {self.type_operation} - {self.somme}ar"
+        return f"{self.type_caisse} - {self.type_operation} - {self.somme} Ar"
