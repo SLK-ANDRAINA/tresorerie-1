@@ -17,7 +17,8 @@ def user_dashboard_view(request):
     # Toutes les opérations sont envoyées : DataTables gère la pagination et la recherche
     operations_grande = Caisse.objects.filter(type_caisse='Grande Caisse')
     operations_petite = Caisse.objects.filter(type_caisse='Petite Caisse')
-    operations_recentes = Caisse.objects.all()
+    operations_recentes = Caisse.objects.all()[:5]
+    operations_toutes = Caisse.objects.all()
 
     context = {
         'total_caisse': total_caisse,
@@ -26,6 +27,7 @@ def user_dashboard_view(request):
         'operations_grande': operations_grande,
         'operations_petite': operations_petite,
         'operations_recentes': operations_recentes,
+        'operations_toutes': operations_toutes,
         'graphique': graphique_mensuel(),
     }
     return render(request, 'utilisateur/dashboard.html', context)

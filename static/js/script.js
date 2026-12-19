@@ -266,6 +266,26 @@ function ajouterLigneTableau(type, data) {
             data.motif,
             montantFormate
         ]);
+        // Garder seulement les 5 dernières opérations dans l'aperçu du dashboard
+        const nbLignes = tableApi.rows().count();
+        if (nbLignes > 5) {
+            tableApi.row(nbLignes - 1).remove();
+        }
+        nouvelleLigne.draw(false);
+        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
+    }
+
+    // 3. Tableau consolidé de la section Caisse
+    const tableToutes = document.getElementById('table-caisse-toutes');
+    if (tableToutes && $.fn.DataTable.isDataTable(tableToutes)) {
+        const tableApi = $(tableToutes).DataTable();
+        const nouvelleLigne = tableApi.row.add([
+            typeCaisseComplet,
+            typeOperationHtml,
+            data.date,
+            data.motif,
+            montantFormate
+        ]);
         nouvelleLigne.draw(false);
         $(nouvelleLigne.node()).addClass('ligne-nouvelle');
     }

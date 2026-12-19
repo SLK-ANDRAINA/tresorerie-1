@@ -1110,15 +1110,27 @@ main div.dt-container .dt-buttons button.dt-button:hover {
     display: none;
     align-items: center;
     justify-content: center;
-    width: 32px;
+    gap: 0.35rem;
     height: 32px;
-    padding: 0;
+    padding: 0 0.75rem;
     border: none;
-    border-radius: 50%;
+    border-radius: 1rem;
     background: var(--color-light);
     color: var(--color-primary);
-    font-size: 1rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+}
+
+.top-bar .verset-afficher svg {
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
+.top-bar .verset-afficher:hover {
+    background: var(--color-primary);
+    color: #fff;
 }
 
 /* Accessibilité : contour visible au clavier */
@@ -1176,6 +1188,127 @@ body.bandeau-masque main {
     body.bandeau-masque aside {
         top: 0;
         height: 100vh;
+    }
+}
+
+/* Aperçu « Dernières opérations » : tableau pleine largeur */
+main .recent-enter .dt-container:has(#table-recent) .dt-layout-row,
+main .recent-enter .dt-container:has(#table-recent) .dt-layout-cell {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+main #table-recent {
+    width: 100% !important;
+}
+
+/* ==================================================
+   RÉSUMÉ CAISSE (cartes)
+   ================================================== */
+
+main .resume-caisse {
+    margin-top: 1.6rem;
+}
+
+main .resume-caisse .resume-carte {
+    border-top: 4px solid var(--color-primary);
+    margin-top: 0;
+}
+
+main .resume-caisse .resume-grande {
+    border-top-color: var(--color-danger);
+}
+
+main .resume-caisse .resume-petite {
+    border-top-color: var(--color-success);
+}
+
+main .resume-caisse .resume-carte h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    color: var(--color-info-dark);
+}
+
+main .resume-caisse .resume-carte h1 {
+    margin-bottom: 0.6rem;
+}
+
+main .resume-caisse .resume-total h1 {
+    color: var(--color-primary);
+}
+
+.dark-theme-variables main .resume-caisse .resume-total h1 {
+    color: #a4aef5;
+}
+
+/* ==================================================
+   BOUTONS D'AJOUT BIEN VISIBLES
+   ================================================== */
+
+main .page-entete {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.9rem;
+}
+
+main .page-entete h1 {
+    margin-bottom: 0;
+}
+
+main .actions-rapides {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+main .btn-ajouter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.65rem 1.2rem;
+    border: none;
+    border-radius: 2rem;
+    background: var(--color-primary);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(115, 128, 236, 0.35);
+    transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+main .btn-ajouter svg {
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
+main .btn-ajouter:hover {
+    background: var(--color-primary-variant);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(115, 128, 236, 0.45);
+}
+
+main .btn-ajouter:active {
+    transform: translateY(0);
+}
+
+@media screen and (max-width: 768px) {
+    main .page-entete {
+        align-items: stretch;
+    }
+
+    main .actions-rapides {
+        width: 100%;
+    }
+
+    main .actions-rapides .btn-ajouter {
+        flex: 1 1 100%;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.8rem;
     }
 }
 
@@ -1260,11 +1393,16 @@ body.bandeau-masque main {
         font-weight: 700;
     }
 
-    #table-recent td:nth-child(1)::before { content: "Type de caisse"; }
-    #table-recent td:nth-child(2)::before { content: "Type d'opération"; }
-    #table-recent td:nth-child(3)::before { content: "Date"; }
-    #table-recent td:nth-child(4)::before { content: "Motif"; }
-    #table-recent td:nth-child(5)::before { content: "Montant"; }
+    #table-recent td:nth-child(1)::before,
+    #table-caisse-toutes td:nth-child(1)::before { content: "Type de caisse"; }
+    #table-recent td:nth-child(2)::before,
+    #table-caisse-toutes td:nth-child(2)::before { content: "Type d'opération"; }
+    #table-recent td:nth-child(3)::before,
+    #table-caisse-toutes td:nth-child(3)::before { content: "Date"; }
+    #table-recent td:nth-child(4)::before,
+    #table-caisse-toutes td:nth-child(4)::before { content: "Motif"; }
+    #table-recent td:nth-child(5)::before,
+    #table-caisse-toutes td:nth-child(5)::before { content: "Montant"; }
 
     #table-grande-caisse td:nth-child(1)::before,
     #table-petite-caisse td:nth-child(1)::before { content: "Type"; }

@@ -93,9 +93,9 @@
         </div>
     </div>
 
-    <!-- Tableau opérations récentes -->
+    <!-- Tableau des dernières opérations -->
     <div class="recent-enter">
-        <h2>Opérations récentes</h2>
+        <h2>Dernières opérations</h2>
         <table class="datatable" id="table-recent">
             <thead>
                 <tr>
@@ -124,22 +124,45 @@
 <!-- Section CAISSE -->
 <div id="caisse" class="content-section" style="display: none;">
     <h1>CAISSE</h1>
+    <div class="insights resume-caisse">
+        <div class="resume-carte resume-grande">
+            <h3>Grande Caisse</h3>
+            <h1>{{ total_grande_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-petite">
+            <h3>Petite Caisse</h3>
+            <h1>{{ total_petite_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-total">
+            <h3>Total Caisse</h3>
+            <h1>{{ total_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+    </div>
     <div class="recent-enter">
-        <h2>Résumé</h2>
-        <table class="datatable" id="table-caisse-resume">
+        <h2>Toutes les opérations</h2>
+        <table class="datatable" id="table-caisse-toutes">
             <thead>
                 <tr>
-                    <th>Montant Grande Caisse</th>
-                    <th>Montant Petite Caisse</th>
-                    <th>Total Caisse</th>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
                 </tr>
             </thead>
             <tbody>
+                {% for op in operations_toutes %}
                 <tr>
-                    <td>{{ total_grande_caisse|ar }}</td>
-                    <td>{{ total_petite_caisse|ar }}</td>
-                    <td>{{ total_caisse|ar }}</td>
+                    <td>{{ op.type_caisse }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td>{{ op.date|date:"d/m/Y" }}</td>
+                    <td>{{ op.motif }}</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>

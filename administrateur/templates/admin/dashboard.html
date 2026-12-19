@@ -4,7 +4,19 @@
 
 {% block content %}
 <div id="dashboard" class="content-section">
-    <h1>DASHBOARD</h1>
+    <div class="page-entete">
+        <h1>DASHBOARD</h1>
+        <div class="actions-rapides">
+            <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Grande Caisse</span>
+            </button>
+            <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Petite Caisse</span>
+            </button>
+        </div>
+    </div>
     <div class="filtres" role="search" aria-label="Filtres des opérations">
         <label for="filtre-date-debut">Du
             <input type="date" id="filtre-date-debut" aria-label="Date de début">
@@ -93,9 +105,9 @@
         </div>
     </div>
 
-    <!-- Tableau des opérations récentes -->
+    <!-- Tableau des dernières opérations -->
     <div class="recent-enter">
-        <h2>Opérations récentes</h2>
+        <h2>Dernières opérations</h2>
         <table class="datatable" id="table-recent">
             <thead>
                 <tr>
@@ -123,23 +135,58 @@
 
 <!-- Section CAISSE -->
 <div id="caisse" class="content-section" style="display: none;">
-    <h1>CAISSE</h1>
+    <div class="page-entete">
+        <h1>CAISSE</h1>
+        <div class="actions-rapides">
+            <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Grande Caisse</span>
+            </button>
+            <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Petite Caisse</span>
+            </button>
+        </div>
+    </div>
+    <div class="insights resume-caisse">
+        <div class="resume-carte resume-grande">
+            <h3>Grande Caisse</h3>
+            <h1 id="resume-grande-caisse">{{ total_grande_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-petite">
+            <h3>Petite Caisse</h3>
+            <h1 id="resume-petite-caisse">{{ total_petite_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-total">
+            <h3>Total Caisse</h3>
+            <h1 id="resume-total-caisse">{{ total_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+    </div>
     <div class="recent-enter">
-        <h2>Résumé</h2>
-        <table class="datatable" id="table-caisse-resume">
+        <h2>Toutes les opérations</h2>
+        <table class="datatable" id="table-caisse-toutes">
             <thead>
                 <tr>
-                    <th>Montant Grande Caisse</th>
-                    <th>Montant Petite Caisse</th>
-                    <th>Total Caisse</th>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
                 </tr>
             </thead>
             <tbody>
+                {% for op in operations_toutes %}
                 <tr>
-                    <td id="resume-grande-caisse">{{ total_grande_caisse|ar }}</td>
-                    <td id="resume-petite-caisse">{{ total_petite_caisse|ar }}</td>
-                    <td id="resume-total-caisse">{{ total_caisse|ar }}</td>
+                    <td>{{ op.type_caisse }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td>{{ op.date|date:"d/m/Y" }}</td>
+                    <td>{{ op.motif }}</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
@@ -147,7 +194,13 @@
 
 <!-- Section GRANDE CAISSE -->
 <div id="grande-caisse" class="content-section" style="display: none;">
-    <h1>GRANDE CAISSE</h1>
+    <div class="page-entete">
+        <h1>GRANDE CAISSE</h1>
+        <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+            <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+            <span>Ajouter une opération</span>
+        </button>
+    </div>
     <div class="recent-enter">
         <h2>Opérations</h2>
         <table class="datatable" id="table-grande-caisse">
@@ -170,13 +223,18 @@
                 {% endfor %}
             </tbody>
         </table>
-        <a class="btn-add-gc" href="#" onclick="showPopup('Grande Caisse'); return false;">Ajouter Grande Caisse</a>
     </div>
 </div>
 
 <!-- Section PETITE CAISSE -->
 <div id="petite-caisse" class="content-section" style="display: none;">
-    <h1>PETITE CAISSE</h1>
+    <div class="page-entete">
+        <h1>PETITE CAISSE</h1>
+        <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+            <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+            <span>Ajouter une opération</span>
+        </button>
+    </div>
     <div class="recent-enter">
         <h2>Opérations</h2>
         <table class="datatable" id="table-petite-caisse">
@@ -199,7 +257,6 @@
                 {% endfor %}
             </tbody>
         </table>
-        <a class="btn-add-pc" href="#" onclick="showPopup('Petite Caisse'); return false;">Ajouter Petite Caisse</a>
     </div>
 </div>
 

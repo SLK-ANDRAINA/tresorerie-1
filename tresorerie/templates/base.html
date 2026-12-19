@@ -7,9 +7,9 @@
     <title>{% block title %}Tableau de bord{% endblock %} — Trésorerie</title>
 
     <!-- CSS -->
-    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}"/>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=4"/>
     <link rel="stylesheet" href="{% static 'css/dataTables.dataTables.css' %}" />
-    <link rel="stylesheet" href="{% static 'css/notifications.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=3" />
 
     <!-- jQuery + DataTables -->
     <script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
@@ -122,7 +122,12 @@
             </span>
         </button>
 
-        <button type="button" id="verset-afficher" class="verset-afficher" title="Afficher le bandeau des versets" aria-label="Afficher le bandeau des versets">✦</button>
+        <button type="button" id="verset-afficher" class="verset-afficher" title="Afficher le bandeau des versets" aria-label="Afficher le bandeau des versets">
+            <svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" aria-hidden="true">
+                <path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Z"/>
+            </svg>
+            <span>Afficher le bandeau</span>
+        </button>
 
         <div class="theme-toggler" role="button" tabindex="0" aria-label="Changer le thème clair ou sombre">
             <span class="active">
@@ -154,7 +159,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{% static 'js/script.js' %}"></script>
+    <script src="{% static 'js/script.js' %}?v=3"></script>
 
     <script>
         const sideMenu = document.querySelector("aside");
@@ -295,6 +300,16 @@
                         { extend: 'print', text: 'Imprimer', title: 'Trésorerie', exportOptions: optionsExport },
                     ],
                 };
+                // Tableau « Dernières opérations » du dashboard : aperçu simple sans contrôles
+                if (this.id === 'table-recent') {
+                    config.searching = false;
+                    config.paging = false;
+                    config.info = false;
+                    config.lengthChange = false;
+                    config.ordering = false;
+                    config.buttons = [];
+                    config.layout = { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null };
+                }
                 // Trier par date décroissante quand le tableau a une colonne Date
                 if (idxDate !== -1) {
                     config.order = [[idxDate, 'desc']];
