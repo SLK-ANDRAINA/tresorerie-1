@@ -154,7 +154,7 @@
 
         <div class="profile">
             <div class="info">
-                <p title="{{ user.email }}">{{ user.get_full_name|default:user.email }}</p>
+                <p title="{{ user.get_full_name|default:user.username }}">{{ user.get_full_name|default:user.username }}</p>
                 {% if user.is_authenticated and user.is_superuser %}
                     <small class="text-muted"><b>Admin</b></small>
                 {% endif %}

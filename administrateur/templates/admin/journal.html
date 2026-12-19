@@ -32,7 +32,7 @@
                 {% for entree in entrees_journal %}
                 <tr>
                     <td>{{ entree.date_heure|date:"d/m/Y H:i:s" }}</td>
-                    <td>{{ entree.utilisateur.get_full_name|default:entree.utilisateur.email|default:"Compte supprimé" }}</td>
+                    <td>{{ entree.utilisateur.get_full_name|default:entree.utilisateur.username|default:"Compte supprimé" }}</td>
                     <td><span class="badge-action badge-{{ entree.action }}">{{ entree.get_action_display }}</span></td>
                     <td>{{ entree.type_caisse }}</td>
                     <td>{{ entree.type_operation }}</td>
@@ -70,7 +70,7 @@
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
                     <td>{{ op.somme|ar }}</td>
-                    <td>{{ op.supprime_par.get_full_name|default:op.supprime_par.email|default:"—" }}</td>
+                    <td>{{ op.supprime_par.get_full_name|default:op.supprime_par.username|default:"—" }}</td>
                     <td>{{ op.supprime_le|date:"d/m/Y H:i" }}</td>
                     <td class="col-actions">
                         <button type="button" class="btn-action btn-restaurer" onclick="restaurerOperation({{ op.id }})">Restaurer</button>

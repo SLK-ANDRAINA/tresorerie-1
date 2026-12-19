@@ -28,7 +28,8 @@
                 {% csrf_token %}
                 <h1>Créer un compte</h1>
 
-                <input type="text" placeholder="Nom" name="nom" id="nom" value="{{ nom|default:'' }}" aria-label="Nom" autocomplete="name" required>
+                <input type="text" placeholder="Prénom" name="prenom" id="prenom" value="{{ prenom|default:'' }}" aria-label="Prénom" autocomplete="given-name" required>
+                <input type="text" placeholder="Nom" name="nom" id="nom" value="{{ nom|default:'' }}" aria-label="Nom" autocomplete="family-name" required>
                 <input type="email" placeholder="Email" name="mail" id="mail-signup" value="{{ email|default:'' }}" aria-label="Email d'inscription" autocomplete="email" required>
 
                 <!-- Mot de passe avec œil + force -->
