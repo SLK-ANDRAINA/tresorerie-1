@@ -70,7 +70,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if options['reset']:
-            supprimees, _ = Caisse.objects.all().delete()
+            supprimees, _ = Caisse.all_objects.all().hard_delete()
             self.stdout.write(self.style.WARNING(
                 f"{supprimees} opération(s) existante(s) supprimée(s)."
             ))

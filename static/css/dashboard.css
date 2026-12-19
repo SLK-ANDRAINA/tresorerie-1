@@ -1427,3 +1427,98 @@ main .btn-ajouter:active {
         font-size: 11px;
     }
 }
+
+/* ===== Actions sur les opérations (modifier / supprimer / restaurer) ===== */
+.col-actions {
+    white-space: nowrap;
+}
+
+.btn-action {
+    display: inline-block;
+    padding: 0.3rem 0.65rem;
+    margin: 0 0.15rem;
+    border-radius: var(--border-radius-1);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-action.btn-modifier {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.btn-action.btn-modifier:hover {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+.btn-action.btn-supprimer {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.btn-action.btn-supprimer:hover {
+    background: var(--color-danger);
+    color: #fff;
+}
+
+.btn-action.btn-restaurer {
+    color: #1f9d6b;
+    border-color: #1f9d6b;
+}
+
+.btn-action.btn-restaurer:hover {
+    background: #1f9d6b;
+    color: #fff;
+}
+
+/* ===== Page Journal ===== */
+.journal-intro {
+    color: var(--color-info-dark);
+    font-size: 0.85rem;
+    margin-bottom: 0.8rem;
+}
+
+.badge-action {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--border-radius-1);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.badge-action.badge-creation { background: #1f9d6b; }
+.badge-action.badge-modification { background: var(--color-primary); }
+.badge-action.badge-suppression { background: var(--color-danger); }
+.badge-action.badge-restauration { background: var(--color-warning); color: #363949; }
+
+@media screen and (max-width: 1200px) {
+    #table-caisse-toutes td:nth-child(6)::before { content: "Actions"; }
+    #table-grande-caisse td:nth-child(5)::before,
+    #table-petite-caisse td:nth-child(5)::before { content: "Actions"; }
+
+    #table-journal td:nth-child(1)::before { content: "Date et heure"; }
+    #table-journal td:nth-child(2)::before { content: "Utilisateur"; }
+    #table-journal td:nth-child(3)::before { content: "Action"; }
+    #table-journal td:nth-child(4)::before { content: "Type de caisse"; }
+    #table-journal td:nth-child(5)::before { content: "Type d'opération"; }
+    #table-journal td:nth-child(6)::before { content: "Date opération"; }
+    #table-journal td:nth-child(7)::before { content: "Motif"; }
+    #table-journal td:nth-child(8)::before { content: "Montant"; }
+    #table-journal td:nth-child(9)::before { content: "Détails"; }
+
+    #table-corbeille td:nth-child(1)::before { content: "Type de caisse"; }
+    #table-corbeille td:nth-child(2)::before { content: "Type d'opération"; }
+    #table-corbeille td:nth-child(3)::before { content: "Date"; }
+    #table-corbeille td:nth-child(4)::before { content: "Motif"; }
+    #table-corbeille td:nth-child(5)::before { content: "Montant"; }
+    #table-corbeille td:nth-child(6)::before { content: "Supprimée par"; }
+    #table-corbeille td:nth-child(7)::before { content: "Supprimée le"; }
+    #table-corbeille td:nth-child(8)::before { content: "Actions"; }
+}

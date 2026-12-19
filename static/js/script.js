@@ -230,65 +230,260 @@ function submitForm(type) {
 // ===================================================================
 
 /**
- * Ajoute une nouvelle ligne au tableau spécifique + tableau récent
- * Utilise l'API DataTables pour rester compatible avec le tri/pagination
+ * Échappe le texte pour l'insérer dans du HTML
+ */
+function echapperHtml(valeur) {
+    return String(valeur === null || valeur === undefined ? '' : valeur)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+/**
+ * Échappe le texte pour l'insérer dans un attribut HTML
+ */
+function echapperAttribut(valeur) {
+    return echapperHtml(valeur).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function htmlActionsOperation(data) {
+    return '<button type="button" class="btn-action btn-modifier" title="Modifier l\'opération"' +
+        ' data-id="' + data.id + '"' +
+        ' data-type-caisse="' + echapperAttribut(data.type_caisse) + '"' +
+        ' data-type-operation="' + echapperAttribut(data.type_operation) + '"' +
+        ' data-date="' + echapperAttribut(data.date_iso) + '"' +
+        ' data-motif="' + echapperAttribut(data.motif) + '"' +
+        ' data-montant="' + Number(data.somme).toFixed(2) + '"' +
+        ' onclick="ouvrirModification(this)">Modifier</button>' +
+        '<button type="button" class="btn-action btn-supprimer" title="Supprimer l\'opération"' +
+        ' onclick="supprimerOperation(' + data.id + ')">Supprimer</button>';
+}
+
+/**
+ * Construit les cellules d'une ligne selon les en-têtes du tableau
+ */
+function construireCellules(table, data) {
+    const badge = '<span class="badge-operation ' + (data.type_operation === 'Entrée' ? 'entree' : 'sortie') + '">' + echapperHtml(data.type_operation) + '</span>';
+    const montant = formaterMontant(data.somme) + ' Ar';
+    const entetes = Array.from(table.querySelectorAll('thead th'));
+    return entetes.map(th => {
+        const texte = th.textContent.trim().toLowerCase();
+        switch (texte) {
+            case 'type': return '<td class="cell-type">' + badge + '</td>';
+            case 'type caisse': return '<td class="cell-type-caisse">' + echapperHtml(data.type_caisse) + '</td>';
+            case 'type opération': return '<td class="cell-type">' + badge + '</td>';
+            case 'date': return '<td class="cell-date">' + echapperHtml(data.date) + '</td>';
+            case 'motif': return '<td class="cell-motif">' + echapperHtml(data.motif) + '</td>';
+            case 'montant': return '<td class="cell-montant">' + montant + '</td>';
+            case 'actions': return '<td class="col-actions">' + htmlActionsOperation(data) + '</td>';
+            default: return '<td></td>';
+        }
+    }).join('');
+}
+
+/**
+ * Ajoute une ligne à un tableau DataTables (avec limite optionnelle)
+ */
+function ajouterLigneDansTableau(tableId, data, maxLignes) {
+    const table = document.getElementById(tableId);
+    if (!table || !window.jQuery || !$.fn.DataTable.isDataTable(table)) return;
+    const tableApi = $(table).DataTable();
+    if (maxLignes && tableApi.rows().count() >= maxLignes) {
+        tableApi.row(tableApi.rows().count() - 1).remove();
+    }
+    const tr = $('<tr data-operation-id="' + data.id + '">' + construireCellules(table, data) + '</tr>');
+    const nouvelleLigne = tableApi.row.add(tr);
+    nouvelleLigne.draw(false);
+    $(nouvelleLigne.node()).addClass('ligne-nouvelle');
+}
+
+/**
+ * Ajoute une nouvelle ligne aux tableaux concernés
  */
 function ajouterLigneTableau(type, data) {
-    const typeCaisseComplet = type === 'gc' ? 'Grande Caisse' : 'Petite Caisse';
-    const montantFormate = formaterMontant(data.somme) + ' Ar';
-    const classeOperation = data.type_operation === 'Entrée' ? 'entree' : 'sortie';
-    const typeOperationHtml = '<span class="badge-operation ' + classeOperation + '">' + data.type_operation + '</span>';
-
-    // 1. Tableau spécifique (Grande Caisse ou Petite Caisse)
     const tableSpecifiqueId = type === 'gc' ? 'table-grande-caisse' : 'table-petite-caisse';
-    const tableSpecifique = document.getElementById(tableSpecifiqueId);
+    ajouterLigneDansTableau(tableSpecifiqueId, data);
+    ajouterLigneDansTableau('table-recent', data, 5);
+    ajouterLigneDansTableau('table-caisse-toutes', data);
+}
 
-    if (tableSpecifique && $.fn.DataTable.isDataTable(tableSpecifique)) {
-        const tableApi = $(tableSpecifique).DataTable();
-        const nouvelleLigne = tableApi.row.add([
-            typeOperationHtml,
-            data.date,
-            data.motif,
-            montantFormate
-        ]);
-        nouvelleLigne.draw(false);
-        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
-    }
-
-    // 2. Tableau des opérations récentes (dashboard)
-    const tableRecent = document.getElementById('table-recent');
-    if (tableRecent && $.fn.DataTable.isDataTable(tableRecent)) {
-        const tableApi = $(tableRecent).DataTable();
-        const nouvelleLigne = tableApi.row.add([
-            typeCaisseComplet,
-            typeOperationHtml,
-            data.date,
-            data.motif,
-            montantFormate
-        ]);
-        // Garder seulement les 5 dernières opérations dans l'aperçu du dashboard
-        const nbLignes = tableApi.rows().count();
-        if (nbLignes > 5) {
-            tableApi.row(nbLignes - 1).remove();
+/**
+ * Met à jour toutes les lignes d'une opération après modification
+ */
+function mettreAJourLignes(data) {
+    const badge = '<span class="badge-operation ' + (data.type_operation === 'Entrée' ? 'entree' : 'sortie') + '">' + echapperHtml(data.type_operation) + '</span>';
+    document.querySelectorAll('tr[data-operation-id="' + data.id + '"]').forEach(tr => {
+        const cellules = {
+            '.cell-type-caisse': echapperHtml(data.type_caisse),
+            '.cell-type': badge,
+            '.cell-date': echapperHtml(data.date),
+            '.cell-motif': echapperHtml(data.motif),
+            '.cell-montant': formaterMontant(data.somme) + ' Ar',
+        };
+        Object.keys(cellules).forEach(selecteur => {
+            const cellule = tr.querySelector(selecteur);
+            if (cellule) cellule.innerHTML = cellules[selecteur];
+        });
+        const boutonModifier = tr.querySelector('.btn-modifier');
+        if (boutonModifier) {
+            boutonModifier.dataset.typeCaisse = data.type_caisse;
+            boutonModifier.dataset.typeOperation = data.type_operation;
+            boutonModifier.dataset.date = data.date_iso;
+            boutonModifier.dataset.motif = data.motif;
+            boutonModifier.dataset.montant = Number(data.somme).toFixed(2);
         }
-        nouvelleLigne.draw(false);
-        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
+    });
+    if (window.jQuery && $.fn && $.fn.DataTable) {
+        $('.datatable').each(function () {
+            if ($.fn.DataTable.isDataTable(this)) {
+                $(this).DataTable().rows().invalidate().draw(false);
+            }
+        });
     }
+}
 
-    // 3. Tableau consolidé de la section Caisse
-    const tableToutes = document.getElementById('table-caisse-toutes');
-    if (tableToutes && $.fn.DataTable.isDataTable(tableToutes)) {
-        const tableApi = $(tableToutes).DataTable();
-        const nouvelleLigne = tableApi.row.add([
-            typeCaisseComplet,
-            typeOperationHtml,
-            data.date,
-            data.motif,
-            montantFormate
-        ]);
-        nouvelleLigne.draw(false);
-        $(nouvelleLigne.node()).addClass('ligne-nouvelle');
+/**
+ * Retire toutes les lignes d'une opération des tableaux
+ */
+function supprimerLignesDesTableaux(id) {
+    document.querySelectorAll('tr[data-operation-id="' + id + '"]').forEach(tr => {
+        const table = tr.closest('table');
+        if (table && window.jQuery && $.fn.DataTable.isDataTable(table)) {
+            $(table).DataTable().row(tr).remove().draw(false);
+        } else {
+            tr.remove();
+        }
+    });
+}
+
+// ===================================================================
+// MODIFICATION ET SUPPRESSION D'UNE OPÉRATION (ADMIN)
+// ===================================================================
+
+function ouvrirModification(button) {
+    const form = document.getElementById('form-modifier');
+    const container = document.getElementById('popup-container-modifier');
+    if (!form || !container) return;
+    form.querySelector('[name="id"]').value = button.dataset.id;
+    form.querySelector('[name="type_caisse"]').value = button.dataset.typeCaisse;
+    form.querySelector('[name="type"]').value = button.dataset.typeOperation;
+    form.querySelector('[name="date"]').value = button.dataset.date;
+    form.querySelector('[name="motif"]').value = button.dataset.motif;
+    form.querySelector('[name="montant"]').value = button.dataset.montant;
+    effacerErreurs(form);
+    container.classList.remove('popup-hidden');
+}
+
+function submitModification() {
+    const form = document.getElementById('form-modifier');
+    if (!form) return;
+    effacerErreurs(form);
+
+    const champMontant = form.querySelector('[name="montant"]');
+    const champMotif = form.querySelector('[name="motif"]');
+    const champDate = form.querySelector('[name="date"]');
+    let valide = true;
+
+    if (!champMontant.value || parseFloat(champMontant.value) <= 0) {
+        afficherErreurChamp(champMontant, 'Veuillez entrer un montant supérieur à zéro.');
+        valide = false;
     }
+    if (!champMotif.value.trim()) {
+        afficherErreurChamp(champMotif, 'Veuillez entrer un motif.');
+        valide = false;
+    }
+    if (!champDate.value) {
+        afficherErreurChamp(champDate, 'Veuillez entrer une date.');
+        valide = false;
+    }
+    if (!valide) return;
+
+    const formData = new FormData(form);
+    const submitBtn = form.querySelector('button[type="button"]');
+    const originalText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Enregistrement...';
+
+    fetch(MODIFIER_CAISSE_URL, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (!data.aucune_modification) {
+                mettreAJourLignes(data.data);
+                if (data.totaux) mettreAJourTotaux(data.totaux);
+            }
+            hidePopup('modifier');
+            afficherNotification(data.aucune_modification ? 'ℹ️ Aucune modification.' : '✅ Opération modifiée avec succès !', 'success');
+        } else {
+            afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur réseau :', error);
+        afficherNotification('❌ Erreur réseau, veuillez réessayer.', 'error');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    });
+}
+
+function supprimerOperation(id) {
+    if (typeof SUPPRIMER_CAISSE_URL === 'undefined') return;
+    if (!window.confirm('Supprimer cette opération ? Elle sera placée dans la corbeille et pourra être restaurée.')) return;
+
+    const formData = new FormData();
+    formData.append('id', id);
+
+    fetch(SUPPRIMER_CAISSE_URL, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            supprimerLignesDesTableaux(id);
+            if (data.totaux) mettreAJourTotaux(data.totaux);
+            afficherNotification('🗑️ Opération supprimée (dans la corbeille).', 'success');
+        } else {
+            afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur réseau :', error);
+        afficherNotification('❌ Erreur réseau, veuillez réessayer.', 'error');
+    });
+}
+
+function restaurerOperation(id) {
+    if (typeof RESTAURER_CAISSE_URL === 'undefined') return;
+    if (!window.confirm('Restaurer cette opération ? Elle réapparaîtra dans les tableaux et les totaux.')) return;
+
+    const formData = new FormData();
+    formData.append('id', id);
+
+    fetch(RESTAURER_CAISSE_URL, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur réseau :', error);
+        afficherNotification('❌ Erreur réseau, veuillez réessayer.', 'error');
+    });
 }
 
 /**

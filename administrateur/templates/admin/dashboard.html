@@ -120,12 +120,12 @@
             </thead>
             <tbody>
                 {% for op in operations_recentes %}
-                <tr>
-                    <td>{{ op.type_caisse }}</td>
-                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|ar }}</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type-caisse">{{ op.type_caisse }}</td>
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -175,16 +175,18 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for op in operations_toutes %}
-                <tr>
-                    <td>{{ op.type_caisse }}</td>
-                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|ar }}</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type-caisse">{{ op.type_caisse }}</td>
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -210,15 +212,17 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for op in operations_grande %}
-                <tr>
-                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|ar }}</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -244,15 +248,17 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for op in operations_petite %}
-                <tr>
-                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|ar }}</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -324,8 +330,47 @@
     </div>
 </div>
 
-<!-- URL passée au JavaScript -->
+<!-- Pop-up Modifier une opération -->
+<div id="popup-container-modifier" class="popup-container popup-hidden">
+    <div class="popup">
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('modifier')">×</span>
+        <h3>Modifier l'opération</h3>
+        <form id="form-modifier">
+            {% csrf_token %}
+            <input type="hidden" name="id">
+
+            <label for="type-caisse-modifier">Type de caisse :</label>
+            <select id="type-caisse-modifier" name="type_caisse" required>
+                <option value="Grande Caisse">Grande Caisse</option>
+                <option value="Petite Caisse">Petite Caisse</option>
+            </select>
+
+            <label for="type-modifier">Type d'opération :</label>
+            <select id="type-modifier" name="type" required>
+                <option value="Entrée">Entrée</option>
+                <option value="Sortie">Sortie</option>
+            </select>
+
+            <label for="date-modifier">Date :</label>
+            <input type="date" id="date-modifier" name="date" required>
+
+            <label for="motif-modifier">Motif :</label>
+            <input type="text" id="motif-modifier" name="motif"
+                   data-gramm="false" spellcheck="false"
+                   maxlength="255" required>
+
+            <label for="montant-modifier">Montant en Ar :</label>
+            <input type="number" id="montant-modifier" name="montant" step="500" required>
+
+            <button class="popup" type="button" onclick="submitModification()">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- URL passées au JavaScript -->
 <script>
     const AJOUTER_CAISSE_URL = "{% url 'ajouter_caisse' %}";
+    const MODIFIER_CAISSE_URL = "{% url 'modifier_caisse' %}";
+    const SUPPRIMER_CAISSE_URL = "{% url 'supprimer_caisse' %}";
 </script>
 {% endblock %}
