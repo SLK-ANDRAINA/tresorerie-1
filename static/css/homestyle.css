@@ -389,12 +389,20 @@ select:focus-visible,
 
     .container {
         width: 100%;
-        min-height: 900px;
+        min-height: 1060px;
         border-radius: 0;
     }
 
     .container form {
         padding: 0 24px;
+    }
+
+    .container input {
+        margin: 5px 0;
+    }
+
+    .container form h1 {
+        margin-bottom: 6px;
     }
 
     .sign-in, .sign-up {
