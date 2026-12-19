@@ -1,11 +1,37 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load formats %}
 
 {% block content %}
 <div id="dashboard" class="content-section">
-    <h1>DASHBOARD</h1>
-    <div class="date">
-        <input type="date">
+    <div class="page-entete">
+        <h1>DASHBOARD</h1>
+        <div class="actions-rapides">
+            <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Grande Caisse</span>
+            </button>
+            <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Petite Caisse</span>
+            </button>
+        </div>
+    </div>
+    <div class="filtres" role="search" aria-label="Filtres des opérations">
+        <label for="filtre-date-debut">Du
+            <input type="date" id="filtre-date-debut" aria-label="Date de début">
+        </label>
+        <label for="filtre-date-fin">Au
+            <input type="date" id="filtre-date-fin" aria-label="Date de fin">
+        </label>
+        <label for="filtre-operation">Type
+            <select id="filtre-operation" aria-label="Type d'opération">
+                <option value="">Tous</option>
+                <option value="Entrée">Entrées</option>
+                <option value="Sortie">Sorties</option>
+            </select>
+        </label>
+        <button type="button" id="filtre-reset" class="filtre-reset">Réinitialiser</button>
     </div>
     <div class="insights">
         <!-- Caisse Total -->
@@ -18,10 +44,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Caisse Total</h3>
-                    <h1 id="total-caisse-affichage">{{ total_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-caisse-affichage">{{ total_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Grande Caisse -->
@@ -34,10 +60,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Grande Caisse Total</h3>
-                    <h1 id="total-grande-caisse-affichage">{{ total_grande_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-grande-caisse-affichage">{{ total_grande_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Petite Caisse -->
@@ -50,16 +76,38 @@
             <div class="middle">
                 <div class="left">
                     <h3>Petite Caisse Total</h3>
-                    <h1 id="total-petite-caisse-affichage">{{ total_petite_caisse|floatformat:0 }} ar</h1>
+                    <h1 id="total-petite-caisse-affichage">{{ total_petite_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
     </div>
 
-    <!-- Tableau des opérations récentes -->
+    <!-- Graphique entrées / sorties par mois -->
+    <div class="graphique-card" id="graphique-mensuel">
+        <div class="graphique-entete">
+            <h2>Entrées et sorties (6 derniers mois)</h2>
+            <div class="graphique-legende">
+                <span><i class="puce entree"></i> Entrées</span>
+                <span><i class="puce sortie"></i> Sorties</span>
+            </div>
+        </div>
+        <div class="graphique">
+            {% for m in graphique %}
+            <div class="graphique-colonne">
+                <div class="barres">
+                    <div class="barre entree" style="height: {{ m.h_entrees }}%" title="Entrées : {{ m.entrees|ar }}"></div>
+                    <div class="barre sortie" style="height: {{ m.h_sorties }}%" title="Sorties : {{ m.sorties|ar }}"></div>
+                </div>
+                <span class="graphique-label">{{ m.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tableau des dernières opérations -->
     <div class="recent-enter">
-        <h2>Opérations récentes</h2>
+        <h2>Dernières opérations</h2>
         <table class="datatable" id="table-recent">
             <thead>
                 <tr>
@@ -72,12 +120,12 @@
             </thead>
             <tbody>
                 {% for op in operations_recentes %}
-                <tr>
-                    <td>{{ op.type_caisse }}</td>
-                    <td>{{ op.type_operation }}</td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type-caisse">{{ op.type_caisse }}</td>
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -87,23 +135,60 @@
 
 <!-- Section CAISSE -->
 <div id="caisse" class="content-section" style="display: none;">
-    <h1>CAISSE</h1>
+    <div class="page-entete">
+        <h1>CAISSE</h1>
+        <div class="actions-rapides">
+            <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Grande Caisse</span>
+            </button>
+            <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+                <span>Ajouter Petite Caisse</span>
+            </button>
+        </div>
+    </div>
+    <div class="insights resume-caisse">
+        <div class="resume-carte resume-grande">
+            <h3>Grande Caisse</h3>
+            <h1 id="resume-grande-caisse">{{ total_grande_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-petite">
+            <h3>Petite Caisse</h3>
+            <h1 id="resume-petite-caisse">{{ total_petite_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-total">
+            <h3>Total Caisse</h3>
+            <h1 id="resume-total-caisse">{{ total_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+    </div>
     <div class="recent-enter">
-        <h2>Résumé</h2>
-        <table class="datatable" id="table-caisse-resume">
+        <h2>Toutes les opérations</h2>
+        <table class="datatable" id="table-caisse-toutes">
             <thead>
                 <tr>
-                    <th>Montant Grande Caisse</th>
-                    <th>Montant Petite Caisse</th>
-                    <th>Total Caisse</th>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td id="resume-grande-caisse">{{ total_grande_caisse|floatformat:0 }} ar</td>
-                    <td id="resume-petite-caisse">{{ total_petite_caisse|floatformat:0 }} ar</td>
-                    <td id="resume-total-caisse">{{ total_caisse|floatformat:0 }} ar</td>
+                {% for op in operations_toutes %}
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type-caisse">{{ op.type_caisse }}</td>
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
@@ -111,7 +196,13 @@
 
 <!-- Section GRANDE CAISSE -->
 <div id="grande-caisse" class="content-section" style="display: none;">
-    <h1>GRANDE CAISSE</h1>
+    <div class="page-entete">
+        <h1>GRANDE CAISSE</h1>
+        <button type="button" class="btn-ajouter" onclick="showPopup('Grande Caisse')">
+            <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+            <span>Ajouter une opération</span>
+        </button>
+    </div>
     <div class="recent-enter">
         <h2>Opérations</h2>
         <table class="datatable" id="table-grande-caisse">
@@ -121,26 +212,33 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for op in operations_grande %}
-                <tr>
-                    <td>{{ op.type_operation }}</td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <a class="btn-add-gc" href="#" onclick="showPopup('Grande Caisse'); return false;">Ajouter Grande Caisse</a>
     </div>
 </div>
 
 <!-- Section PETITE CAISSE -->
 <div id="petite-caisse" class="content-section" style="display: none;">
-    <h1>PETITE CAISSE</h1>
+    <div class="page-entete">
+        <h1>PETITE CAISSE</h1>
+        <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
+            <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
+            <span>Ajouter une opération</span>
+        </button>
+    </div>
     <div class="recent-enter">
         <h2>Opérations</h2>
         <table class="datatable" id="table-petite-caisse">
@@ -150,27 +248,28 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Montant</th>
+                    <th class="col-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for op in operations_petite %}
-                <tr>
-                    <td>{{ op.type_operation }}</td>
-                    <td>{{ op.date|date:"d/m/Y" }}</td>
-                    <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                <tr data-operation-id="{{ op.id }}">
+                    <td class="cell-type"><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td class="cell-date">{{ op.date|date:"d/m/Y" }}</td>
+                    <td class="cell-motif">{{ op.motif }}</td>
+                    <td class="cell-montant">{{ op.somme|ar }}</td>
+                    <td class="col-actions">{% include 'admin/_actions_operation.html' %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <a class="btn-add-pc" href="#" onclick="showPopup('Petite Caisse'); return false;">Ajouter Petite Caisse</a>
     </div>
 </div>
 
 <!-- Pop-up Grande Caisse -->
 <div id="popup-container-gc" class="popup-container popup-hidden">
     <div class="popup">
-        <span class="popup-close" onclick="hidePopup('gc')">×</span>
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('gc')">×</span>
         <h3>Ajouter à la Grande Caisse</h3>
         <form id="form-gc">
             {% csrf_token %}
@@ -193,6 +292,7 @@
             <label for="montant-gc">Montant en Ar :</label>
             <input type="number" id="montant-gc" name="montant" step="500" required>
 
+            <p class="popup-solde" id="apercu-solde-gc" aria-live="polite"></p>
             <button class="popup" type="button" onclick="submitForm('gc')">Ajouter</button>
         </form>
     </div>
@@ -201,7 +301,7 @@
 <!-- Pop-up Petite Caisse -->
 <div id="popup-container-pc" class="popup-container popup-hidden">
     <div class="popup">
-        <span class="popup-close" onclick="hidePopup('pc')">×</span>
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('pc')">×</span>
         <h3>Ajouter à la Petite Caisse</h3>
         <form id="form-pc">
             {% csrf_token %}
@@ -224,13 +324,53 @@
             <label for="montant-pc">Montant en Ar :</label>
             <input type="number" id="montant-pc" name="montant" step="500" required>
 
+            <p class="popup-solde" id="apercu-solde-pc" aria-live="polite"></p>
             <button class="popup" type="button" onclick="submitForm('pc')">Ajouter</button>
         </form>
     </div>
 </div>
 
-<!-- URL passée au JavaScript -->
+<!-- Pop-up Modifier une opération -->
+<div id="popup-container-modifier" class="popup-container popup-hidden">
+    <div class="popup">
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('modifier')">×</span>
+        <h3>Modifier l'opération</h3>
+        <form id="form-modifier">
+            {% csrf_token %}
+            <input type="hidden" name="id">
+
+            <label for="type-caisse-modifier">Type de caisse :</label>
+            <select id="type-caisse-modifier" name="type_caisse" required>
+                <option value="Grande Caisse">Grande Caisse</option>
+                <option value="Petite Caisse">Petite Caisse</option>
+            </select>
+
+            <label for="type-modifier">Type d'opération :</label>
+            <select id="type-modifier" name="type" required>
+                <option value="Entrée">Entrée</option>
+                <option value="Sortie">Sortie</option>
+            </select>
+
+            <label for="date-modifier">Date :</label>
+            <input type="date" id="date-modifier" name="date" required>
+
+            <label for="motif-modifier">Motif :</label>
+            <input type="text" id="motif-modifier" name="motif"
+                   data-gramm="false" spellcheck="false"
+                   maxlength="255" required>
+
+            <label for="montant-modifier">Montant en Ar :</label>
+            <input type="number" id="montant-modifier" name="montant" step="500" required>
+
+            <button class="popup" type="button" onclick="submitModification()">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- URL passées au JavaScript -->
 <script>
     const AJOUTER_CAISSE_URL = "{% url 'ajouter_caisse' %}";
+    const MODIFIER_CAISSE_URL = "{% url 'modifier_caisse' %}";
+    const SUPPRIMER_CAISSE_URL = "{% url 'supprimer_caisse' %}";
 </script>
 {% endblock %}

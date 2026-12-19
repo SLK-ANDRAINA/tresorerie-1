@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load formats %}
+
+{% block content %}
+<div id="journal" class="content-section">
+    <div class="page-entete">
+        <h1>JOURNAL DES MODIFICATIONS</h1>
+        <button type="button" class="btn-ajouter" id="btn-corbeille" onclick="basculerCorbeille()">
+            <span id="libelle-btn-corbeille">Voir la corbeille ({{ operations_supprimees|length }})</span>
+        </button>
+    </div>
+    <p class="journal-intro">Historique des créations, modifications, suppressions et restaurations d'opérations.</p>
+
+    <div class="recent-enter">
+        <h2>Historique</h2>
+        <table class="datatable" id="table-journal">
+            <thead>
+                <tr>
+                    <th>Date et heure</th>
+                    <th>Utilisateur</th>
+                    <th>Action</th>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date opération</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
+                    <th>Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entree in entrees_journal %}
+                <tr>
+                    <td>{{ entree.date_heure|date:"d/m/Y H:i:s" }}</td>
+                    <td>{{ entree.utilisateur.get_full_name|default:entree.utilisateur.username|default:"Compte supprimé" }}</td>
+                    <td><span class="badge-action badge-{{ entree.action }}">{{ entree.get_action_display }}</span></td>
+                    <td>{{ entree.type_caisse }}</td>
+                    <td>{{ entree.type_operation }}</td>
+                    <td>{{ entree.date|date:"d/m/Y"|default:"—" }}</td>
+                    <td>{{ entree.motif }}</td>
+                    <td>{{ entree.somme|ar }}</td>
+                    <td>{{ entree.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="recent-enter" id="bloc-corbeille" style="display: none;">
+        <h2>Corbeille (opérations supprimées)</h2>
+        <p class="journal-intro">Ces opérations sont masquées des tableaux et des totaux. Elles restent en base et peuvent être restaurées.</p>
+        <table class="datatable" id="table-corbeille">
+            <thead>
+                <tr>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
+                    <th>Supprimée par</th>
+                    <th>Supprimée le</th>
+                    <th class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for op in operations_supprimees %}
+                <tr data-operation-id="{{ op.id }}">
+                    <td>{{ op.type_caisse }}</td>
+                    <td>{{ op.type_operation }}</td>
+                    <td>{{ op.date|date:"d/m/Y" }}</td>
+                    <td>{{ op.motif }}</td>
+                    <td>{{ op.somme|ar }}</td>
+                    <td>{{ op.supprime_par.get_full_name|default:op.supprime_par.username|default:"—" }}</td>
+                    <td>{{ op.supprime_le|date:"d/m/Y H:i" }}</td>
+                    <td class="col-actions">
+                        <button type="button" class="btn-action btn-restaurer" onclick="restaurerOperation({{ op.id }})">Restaurer</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const RESTAURER_CAISSE_URL = "{% url 'restaurer_caisse' %}";
+    const NB_CORBEILLE = {{ operations_supprimees|length }};
+
+    function basculerCorbeille() {
+        const bloc = document.getElementById('bloc-corbeille');
+        const libelle = document.getElementById('libelle-btn-corbeille');
+        if (!bloc) return;
+        const afficher = getComputedStyle(bloc).display === 'none';
+        bloc.style.display = afficher ? 'block' : 'none';
+        if (libelle) {
+            libelle.textContent = afficher
+                ? 'Masquer la corbeille (' + NB_CORBEILLE + ')'
+                : 'Voir la corbeille (' + NB_CORBEILLE + ')';
+        }
+        if (afficher && window.jQuery && $.fn && $.fn.DataTable) {
+            const table = document.getElementById('table-corbeille');
+            if (table && $.fn.DataTable.isDataTable(table)) {
+                $(table).DataTable().columns.adjust();
+            }
+        }
+    }
+</script>
+{% endblock %}

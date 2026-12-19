@@ -1,10 +1,16 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path
 from tresorerie.views import home_view, logout_view
-from administrateur.views import admin_dashboard_view, ajouter_caisse
+from administrateur.views import (
+    admin_dashboard_view,
+    ajouter_caisse,
+    journal_view,
+    modifier_caisse,
+    restaurer_caisse,
+    supprimer_caisse,
+)
 from utilisateur.views import user_dashboard_view
 from .views import login_view
-from django.contrib.auth import views as auth_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -13,4 +19,8 @@ urlpatterns = [
     path('dashboard/', user_dashboard_view, name='user_dashboard'),  # Dashboard utilisateur
     path('logout/', logout_view, name='logout'),
     path('caisse/ajouter/', ajouter_caisse, name='ajouter_caisse'),
+    path('caisse/modifier/', modifier_caisse, name='modifier_caisse'),
+    path('caisse/supprimer/', supprimer_caisse, name='supprimer_caisse'),
+    path('caisse/restaurer/', restaurer_caisse, name='restaurer_caisse'),
+    path('journal/', journal_view, name='journal_operations'),
 ]

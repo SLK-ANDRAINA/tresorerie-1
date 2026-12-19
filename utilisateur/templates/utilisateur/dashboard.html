@@ -1,11 +1,25 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load formats %}
 
 {% block content %}
 <div id="dashboard" class="content-section">
     <h1>DASHBOARD</h1>
-    <div class="date">
-        <input type="date">
+    <div class="filtres" role="search" aria-label="Filtres des opérations">
+        <label for="filtre-date-debut">Du
+            <input type="date" id="filtre-date-debut" aria-label="Date de début">
+        </label>
+        <label for="filtre-date-fin">Au
+            <input type="date" id="filtre-date-fin" aria-label="Date de fin">
+        </label>
+        <label for="filtre-operation">Type
+            <select id="filtre-operation" aria-label="Type d'opération">
+                <option value="">Tous</option>
+                <option value="Entrée">Entrées</option>
+                <option value="Sortie">Sorties</option>
+            </select>
+        </label>
+        <button type="button" id="filtre-reset" class="filtre-reset">Réinitialiser</button>
     </div>
     <div class="insights">
         <!-- Caisse Total -->
@@ -18,10 +32,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Caisse Total</h3>
-                    <h1>{{ total_caisse|floatformat:0 }} ar</h1>
+                    <h1>{{ total_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Grande Caisse -->
@@ -34,10 +48,10 @@
             <div class="middle">
                 <div class="left">
                     <h3>Grande Caisse Total</h3>
-                    <h1>{{ total_grande_caisse|floatformat:0 }} ar</h1>
+                    <h1>{{ total_grande_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
 
         <!-- Petite Caisse -->
@@ -50,17 +64,39 @@
             <div class="middle">
                 <div class="left">
                     <h3>Petite Caisse Total</h3>
-                    <h1>{{ total_petite_caisse|floatformat:0 }} ar</h1>
+                    <h1>{{ total_petite_caisse|ar }}</h1>
                 </div>
             </div>
-            <small class="text-muted">Dernièrement</small>
+            <small class="text-muted">Solde actuel</small>
         </div>
     </div>
 
-    <!-- Tableau opérations récentes -->
+    <!-- Graphique entrées / sorties par mois -->
+    <div class="graphique-card" id="graphique-mensuel">
+        <div class="graphique-entete">
+            <h2>Entrées et sorties (6 derniers mois)</h2>
+            <div class="graphique-legende">
+                <span><i class="puce entree"></i> Entrées</span>
+                <span><i class="puce sortie"></i> Sorties</span>
+            </div>
+        </div>
+        <div class="graphique">
+            {% for m in graphique %}
+            <div class="graphique-colonne">
+                <div class="barres">
+                    <div class="barre entree" style="height: {{ m.h_entrees }}%" title="Entrées : {{ m.entrees|ar }}"></div>
+                    <div class="barre sortie" style="height: {{ m.h_sorties }}%" title="Sorties : {{ m.sorties|ar }}"></div>
+                </div>
+                <span class="graphique-label">{{ m.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tableau des dernières opérations -->
     <div class="recent-enter">
-        <h2>Opérations récentes</h2>
-        <table class="datatable">
+        <h2>Dernières opérations</h2>
+        <table class="datatable" id="table-recent">
             <thead>
                 <tr>
                     <th>Type Caisse</th>
@@ -74,10 +110,10 @@
                 {% for op in operations_recentes %}
                 <tr>
                     <td>{{ op.type_caisse }}</td>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -88,22 +124,45 @@
 <!-- Section CAISSE -->
 <div id="caisse" class="content-section" style="display: none;">
     <h1>CAISSE</h1>
+    <div class="insights resume-caisse">
+        <div class="resume-carte resume-grande">
+            <h3>Grande Caisse</h3>
+            <h1>{{ total_grande_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-petite">
+            <h3>Petite Caisse</h3>
+            <h1>{{ total_petite_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+        <div class="resume-carte resume-total">
+            <h3>Total Caisse</h3>
+            <h1>{{ total_caisse|ar }}</h1>
+            <small class="text-muted">Solde actuel</small>
+        </div>
+    </div>
     <div class="recent-enter">
-        <h2>Résumé</h2>
-        <table class="datatable">
+        <h2>Toutes les opérations</h2>
+        <table class="datatable" id="table-caisse-toutes">
             <thead>
                 <tr>
-                    <th>Montant Grande Caisse</th>
-                    <th>Montant Petite Caisse</th>
-                    <th>Total Caisse</th>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
                 </tr>
             </thead>
             <tbody>
+                {% for op in operations_toutes %}
                 <tr>
-                    <td>{{ total_grande_caisse|floatformat:0 }} ar</td>
-                    <td>{{ total_petite_caisse|floatformat:0 }} ar</td>
-                    <td>{{ total_caisse|floatformat:0 }} ar</td>
+                    <td>{{ op.type_caisse }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td>{{ op.date|date:"d/m/Y" }}</td>
+                    <td>{{ op.motif }}</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
@@ -114,7 +173,7 @@
     <h1>GRANDE CAISSE</h1>
     <div class="recent-enter">
         <h2>Opérations</h2>
-        <table class="datatable">
+        <table class="datatable" id="table-grande-caisse">
             <thead>
                 <tr>
                     <th>Type</th>
@@ -126,10 +185,10 @@
             <tbody>
                 {% for op in operations_grande %}
                 <tr>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -143,7 +202,7 @@
     <h1>PETITE CAISSE</h1>
     <div class="recent-enter">
         <h2>Opérations</h2>
-        <table class="datatable">
+        <table class="datatable" id="table-petite-caisse">
             <thead>
                 <tr>
                     <th>Type</th>
@@ -155,10 +214,10 @@
             <tbody>
                 {% for op in operations_petite %}
                 <tr>
-                    <td>{{ op.type_operation }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
                     <td>{{ op.date|date:"d/m/Y" }}</td>
                     <td>{{ op.motif }}</td>
-                    <td>{{ op.somme|floatformat:0 }} ar</td>
+                    <td>{{ op.somme|ar }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

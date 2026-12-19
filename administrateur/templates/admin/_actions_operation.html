@@ -1,0 +1,10 @@
+<button type="button" class="btn-action btn-modifier" title="Modifier l'opération"
+        data-id="{{ op.id }}"
+        data-type-caisse="{{ op.type_caisse }}"
+        data-type-operation="{{ op.type_operation }}"
+        data-date="{{ op.date|date:'Y-m-d' }}"
+        data-motif="{{ op.motif }}"
+        data-montant="{{ op.somme|stringformat:'f' }}"
+        onclick="ouvrirModification(this)">Modifier</button>
+<button type="button" class="btn-action btn-supprimer" title="Supprimer l'opération"
+        onclick="supprimerOperation({{ op.id }})">Supprimer</button>
