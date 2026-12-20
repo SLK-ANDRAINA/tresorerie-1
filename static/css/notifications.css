@@ -14,7 +14,7 @@
 
 .messages-container {
     position: fixed;
-    top: 20px;
+    top: 56px;
     right: 20px;
     z-index: 9999;
     display: flex;
@@ -27,7 +27,7 @@
     padding: 15px 25px 15px 18px;
     border-radius: 0.8rem;
     box-shadow: 0 8px 24px rgba(132, 139, 200, 0.25);
-    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     font-size: 14px;
     font-weight: 600;
     color: var(--notif-white);
@@ -156,7 +156,7 @@
 
 @media screen and (max-width: 768px) {
     .messages-container {
-        top: 10px;
+        top: 48px;
         right: 10px;
         left: 10px;
         max-width: none;
