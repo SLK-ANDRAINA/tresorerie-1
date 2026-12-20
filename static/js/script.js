@@ -138,7 +138,11 @@ function submitForm(type) {
             hidePopup(type);
 
             // ✅ Notification de succès
-            afficherNotification('✅ Opération ajoutée avec succès !', 'success');
+            if (data.google_sheets_ok) {
+                afficherNotification('✅ Opération ajoutée avec succès !', 'success');
+            } else {
+                afficherNotification('⚠️ Opération enregistrée, mais Google Sheets n\'a pas été mis à jour.', 'warning');
+            }
         } else {
             afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
         }
@@ -219,7 +223,7 @@ function mettreAJourTotaux(totaux) {
 /**
  * Affiche une notification en haut à droite
  * @param {string} message - Le message à afficher
- * @param {string} type - 'success' ou 'error'
+ * @param {string} type - 'success', 'warning' ou 'error'
  */
 function afficherNotification(message, type = 'success') {
     let notif = document.getElementById('notification-popup');
@@ -248,7 +252,8 @@ function afficherNotification(message, type = 'success') {
     }
 
     // Couleur selon le type
-    notif.style.background = type === 'error' ? '#ff7782' : '#41f1b6';
+    const couleurs = { success: '#41f1b6', warning: '#ffbb55', error: '#ff7782' };
+    notif.style.background = couleurs[type] || couleurs.success;
     notif.textContent = message;
 
     // Animer l'apparition

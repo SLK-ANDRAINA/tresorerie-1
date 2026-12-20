@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Sum
 from datetime import datetime
 from tresorerie.decorators import role_required
+from tresorerie.google_sheets import synchroniser_sans_bloquer
 from tresorerie.models import Caisse
 
 
@@ -105,6 +106,8 @@ def ajouter_caisse(request):
             somme=montant_float,
         )
 
+        google_sheets_ok = synchroniser_sans_bloquer()
+
         # ===== Recalcul des totaux =====
         total_grande_caisse = calcul_total('Grande Caisse')
         total_petite_caisse = calcul_total('Petite Caisse')
@@ -113,6 +116,7 @@ def ajouter_caisse(request):
         return JsonResponse({
             'success': True,
             'message': 'Opération ajoutée avec succès.',
+            'google_sheets_ok': google_sheets_ok,
             'data': {
                 'id': caisse.id,
                 'type_caisse': caisse.type_caisse,

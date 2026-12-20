@@ -94,7 +94,7 @@ DATABASES = {
     }
 }
 
-
+ALLOWED_HOSTS = ['*']
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
 
@@ -152,3 +152,10 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 LOGIN_URL='home'
+
+# Google Sheets (consultation de la trésorerie)
+# L'ID se trouve dans l'adresse : docs.google.com/spreadsheets/d/<ID>/edit
+# Vide = synchronisation désactivée.
+GOOGLE_SHEETS_ID = '11D0Uwx0z-ef2QnGA0MhC9iJXegea0iqmEPp37YNGQcg'
+# Clé du compte de service Google. Ne jamais la mettre dans Git.
+GOOGLE_SHEETS_CREDENTIALS = BASE_DIR / 'google-credentials.json'
