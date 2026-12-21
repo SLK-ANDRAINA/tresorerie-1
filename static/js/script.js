@@ -210,11 +210,7 @@ function submitForm(type) {
             hidePopup(type);
 
             // ✅ Notification de succès
-            if (data.google_sheets_ok) {
-                afficherNotification('✅ Opération ajoutée avec succès !', 'success');
-            } else {
-                afficherNotification('⚠️ Opération enregistrée, mais Google Sheets n\'a pas été mis à jour.', 'warning');
-            }
+            notifierEnregistrement(data, '✅ Opération ajoutée avec succès !');
         } else {
             afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
         }
@@ -421,7 +417,7 @@ function submitModification() {
                 if (data.totaux) mettreAJourTotaux(data.totaux);
             }
             hidePopup('modifier');
-            afficherNotification(data.aucune_modification ? 'ℹ️ Aucune modification.' : '✅ Opération modifiée avec succès !', 'success');
+            notifierEnregistrement(data, data.aucune_modification ? 'ℹ️ Aucune modification.' : '✅ Opération modifiée avec succès !');
         } else {
             afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
         }
@@ -453,7 +449,7 @@ function supprimerOperation(id) {
         if (data.success) {
             supprimerLignesDesTableaux(id);
             if (data.totaux) mettreAJourTotaux(data.totaux);
-            afficherNotification('🗑️ Opération supprimée (dans la corbeille).', 'success');
+            notifierEnregistrement(data, '🗑️ Opération supprimée (dans la corbeille).');
         } else {
             afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
         }
@@ -479,7 +475,13 @@ function restaurerOperation(id) {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            window.location.reload();
+            if (data.google_sheets_ok === false) {
+                // Laisser le temps de lire l'avertissement avant de recharger
+                notifierEnregistrement(data, '');
+                setTimeout(() => window.location.reload(), 3000);
+            } else {
+                window.location.reload();
+            }
         } else {
             afficherNotification('❌ Erreur : ' + (data.error || 'Une erreur est survenue.'), 'error');
         }
@@ -514,6 +516,17 @@ function mettreAJourTotaux(totaux) {
 // ===================================================================
 // NOTIFICATION DISCRÈTE (au lieu de alert)
 // ===================================================================
+
+/**
+ * Confirme une action enregistrée, ou prévient si Google Sheets n'a pas suivi
+ */
+function notifierEnregistrement(data, message) {
+    if (data.google_sheets_ok === false) {
+        afficherNotification('⚠️ Opération enregistrée, mais Google Sheets n\'a pas été mis à jour.', 'warning');
+    } else {
+        afficherNotification(message, 'success');
+    }
+}
 
 /**
  * Affiche une notification en haut à droite

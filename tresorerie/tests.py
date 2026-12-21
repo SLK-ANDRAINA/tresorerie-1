@@ -85,3 +85,35 @@ class AjoutTests(TestCase):
     def test_non_configure(self, sync):
         self.assertTrue(self.ajouter().json()['google_sheets_ok'])
         sync.assert_not_called()
+
+    @override_settings(GOOGLE_SHEETS_ID='abc')
+    @patch('tresorerie.google_sheets.synchroniser')
+    def test_modifier_supprimer_restaurer(self, sync):
+        self.ajouter()
+        op = Caisse.objects.get()
+
+        reponse = self.client.post(reverse('modifier_caisse'), {
+            'id': op.id, 'type_caisse': 'Grande Caisse', 'type': 'Entrée',
+            'date': '2026-01-01', 'motif': 'Offrande', 'montant': '3000'}).json()
+        self.assertTrue(reponse['google_sheets_ok'])
+        self.assertEqual(reponse['totaux']['total_caisse'], 3000)
+
+        reponse = self.client.post(reverse('supprimer_caisse'), {'id': op.id}).json()
+        self.assertTrue(reponse['google_sheets_ok'])
+        self.assertEqual(len(construire_onglets()['Grande Caisse']), 1)  # en-tête seul
+
+        reponse = self.client.post(reverse('restaurer_caisse'), {'id': op.id}).json()
+        self.assertTrue(reponse['google_sheets_ok'])
+        self.assertEqual(Caisse.objects.count(), 1)
+        self.assertEqual(len(construire_onglets()['Grande Caisse']), 2)
+        self.assertEqual(sync.call_count, 4)
+
+    @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
+    def test_pages_admin(self):
+        self.ajouter_sans_google()
+        for nom in ('admin_dashboard', 'journal_operations'):
+            self.assertEqual(self.client.get(reverse(nom)).status_code, 200)
+
+    def ajouter_sans_google(self):
+        with override_settings(GOOGLE_SHEETS_ID=''):
+            return self.ajouter()

@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from tresorerie.decorators import role_required
+from tresorerie.google_sheets import synchroniser_sans_bloquer
 from tresorerie.journal import (
     enregistrer_journal,
     formater_ariary,
@@ -33,23 +34,6 @@ def _donnees_operation(caisse):
         'motif': caisse.motif,
         'somme': float(caisse.somme),
     }
-from tresorerie.google_sheets import synchroniser_sans_bloquer
-from tresorerie.models import Caisse
-
-
-def calcul_total(type_caisse):
-    """Calcule le total (entrées - sorties) pour une caisse donnée."""
-    entrees = Caisse.objects.filter(
-        type_caisse=type_caisse,
-        type_operation='Entrée'
-    ).aggregate(total=Sum('somme'))['total'] or 0
-
-    sorties = Caisse.objects.filter(
-        type_caisse=type_caisse,
-        type_operation='Sortie'
-    ).aggregate(total=Sum('somme'))['total'] or 0
-
-    return float(entrees - sorties)
 
 
 @role_required('admin')
@@ -109,6 +93,7 @@ def ajouter_caisse(request):
             'message': 'Opération ajoutée avec succès.',
             'data': _donnees_operation(caisse),
             'totaux': _totaux(),
+            'google_sheets_ok': synchroniser_sans_bloquer(),
         })
 
     except Exception as e:
@@ -182,6 +167,7 @@ def modifier_caisse(request):
             'message': 'Opération modifiée avec succès.',
             'data': _donnees_operation(caisse),
             'totaux': _totaux(),
+            'google_sheets_ok': synchroniser_sans_bloquer(),
         })
 
     except Exception as e:
@@ -216,6 +202,7 @@ def supprimer_caisse(request):
             'message': 'Opération supprimée avec succès.',
             'id': caisse.id,
             'totaux': _totaux(),
+            'google_sheets_ok': synchroniser_sans_bloquer(),
         })
 
     except Exception as e:
@@ -243,63 +230,13 @@ def restaurer_caisse(request):
         enregistrer_journal(
             caisse, 'restauration', request.user, 'Opération restaurée depuis la corbeille.'
         )
-            montant_float = float(montant)
-            if montant_float <= 0:
-                return JsonResponse({
-                    'success': False,
-                    'error': 'Le montant doit être supérieur à zéro.'
-                }, status=400)
-        except ValueError:
-            return JsonResponse({
-                'success': False,
-                'error': 'Le montant doit être un nombre valide.'
-            }, status=400)
-
-        # Validation de la date
-        try:
-            date_obj = datetime.strptime(date, '%Y-%m-%d').date()
-        except ValueError:
-            return JsonResponse({
-                'success': False,
-                'error': 'Format de date invalide.'
-            }, status=400)
-
-        # ===== Création de l'opération =====
-        caisse = Caisse.objects.create(
-            type_caisse=type_caisse,
-            type_operation=type_operation,
-            date=date_obj,
-            motif=motif,
-            somme=montant_float,
-        )
-
-        google_sheets_ok = synchroniser_sans_bloquer()
-
-        # ===== Recalcul des totaux =====
-        total_grande_caisse = calcul_total('Grande Caisse')
-        total_petite_caisse = calcul_total('Petite Caisse')
-        total_caisse = total_grande_caisse + total_petite_caisse
 
         return JsonResponse({
             'success': True,
             'message': 'Opération restaurée avec succès.',
             'id': caisse.id,
             'totaux': _totaux(),
-            'message': 'Opération ajoutée avec succès.',
-            'google_sheets_ok': google_sheets_ok,
-            'data': {
-                'id': caisse.id,
-                'type_caisse': caisse.type_caisse,
-                'type_operation': caisse.type_operation,
-                'date': caisse.date.strftime('%d/%m/%Y'),
-                'motif': caisse.motif,
-                'somme': float(caisse.somme),
-            },
-            'totaux': {
-                'total_caisse': total_caisse,
-                'total_grande_caisse': total_grande_caisse,
-                'total_petite_caisse': total_petite_caisse,
-            }
+            'google_sheets_ok': synchroniser_sans_bloquer(),
         })
 
     except Exception as e:
