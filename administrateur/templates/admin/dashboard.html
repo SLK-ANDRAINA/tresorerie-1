@@ -15,6 +15,10 @@
                 <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
                 <span>Ajouter Petite Caisse</span>
             </button>
+            <button type="button" class="btn-ajouter btn-ocr" onclick="ouvrirOcr()">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-80h480l-160-240-120 160-90-120-110 200Z"/></svg>
+                <span>Importer une photo</span>
+            </button>
         </div>
     </div>
     <div class="filtres" role="search" aria-label="Filtres des opérations">
@@ -145,6 +149,10 @@
             <button type="button" class="btn-ajouter" onclick="showPopup('Petite Caisse')">
                 <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>
                 <span>Ajouter Petite Caisse</span>
+            </button>
+            <button type="button" class="btn-ajouter btn-ocr" onclick="ouvrirOcr()">
+                <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-80h480l-160-240-120 160-90-120-110 200Z"/></svg>
+                <span>Importer une photo</span>
             </button>
         </div>
     </div>
@@ -367,10 +375,54 @@
     </div>
 </div>
 
+<!-- Pop-up Import d'une photo (OCR) -->
+<div id="popup-container-ocr" class="popup-container popup-hidden">
+    <div class="popup popup-ocr">
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('ocr')">×</span>
+        <h3>Importer une photo</h3>
+        <p class="popup-aide">Photo de la page manuscrite. Vérifiez chaque opération avant d'enregistrer.</p>
+        <form id="form-ocr" onsubmit="return false;">
+            {% csrf_token %}
+            <label for="photo-ocr">Photo de la page :</label>
+            <button type="button" class="ocr-selecteur-fichier" id="ocr-bouton-selection" onclick="document.getElementById('photo-ocr').click()">
+                <span class="ocr-selecteur-icone" aria-hidden="true">📷</span>
+                <span class="ocr-selecteur-texte" id="ocr-nom-fichier">Choisir une photo</span>
+            </button>
+            <input type="file" id="photo-ocr" name="photo" accept="image/*" capture="environment" hidden>
+            <img id="ocr-apercu" class="ocr-apercu" alt="Aperçu de la photo sélectionnée" hidden>
+            <button class="popup" type="button" id="ocr-lire-btn" onclick="lancerOcr()">Lire la photo</button>
+        </form>
+        <p id="ocr-statut" class="ocr-statut" aria-live="polite"></p>
+        <div id="ocr-resultat" class="ocr-resultat" hidden>
+            <h4>Opérations reconnues (à corriger si besoin)</h4>
+            <table class="ocr-tableau">
+                <thead>
+                    <tr>
+                        <th>Caisse</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Motif</th>
+                        <th>Montant (Ar)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="ocr-lignes"></tbody>
+            </table>
+            <button type="button" class="btn-ocr-ligne" onclick="ajouterLigneOcr()">+ Ajouter une ligne</button>
+            <details class="ocr-texte">
+                <summary>Texte lu par OCR</summary>
+                <pre id="ocr-texte-brut"></pre>
+            </details>
+            <button type="button" id="ocr-enregistrer-btn" onclick="enregistrerOcr()">Enregistrer les opérations</button>
+        </div>
+    </div>
+</div>
+
 <!-- URL passées au JavaScript -->
 <script>
     const AJOUTER_CAISSE_URL = "{% url 'ajouter_caisse' %}";
     const MODIFIER_CAISSE_URL = "{% url 'modifier_caisse' %}";
     const SUPPRIMER_CAISSE_URL = "{% url 'supprimer_caisse' %}";
+    const OCR_URL = "{% url 'ocr_photo' %}";
 </script>
 {% endblock %}

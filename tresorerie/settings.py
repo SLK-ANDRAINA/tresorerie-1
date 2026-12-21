@@ -159,3 +159,16 @@ LOGIN_URL='home'
 GOOGLE_SHEETS_ID = '11D0Uwx0z-ef2QnGA0MhC9iJXegea0iqmEPp37YNGQcg'
 # Clé du compte de service Google. Ne jamais la mettre dans Git.
 GOOGLE_SHEETS_CREDENTIALS = BASE_DIR / 'google-credentials.json'
+
+# OCR.space (import des pages manuscrites par photo, moteur 3)
+# Clé gratuite sur https://ocr.space/ocrapi/freekey, sans carte bancaire.
+# La clé se lit dans la variable d'environnement OCR_SPACE_API_KEY,
+# sinon dans le fichier ocr-key.txt (hors Git).
+def _lire_cle_ocr():
+    chemin = BASE_DIR / 'ocr-key.txt'
+    if chemin.exists():
+        return chemin.read_text(encoding='utf-8').strip()
+    return ''
+
+
+OCR_SPACE_API_KEY = os.environ.get('OCR_SPACE_API_KEY') or _lire_cle_ocr()

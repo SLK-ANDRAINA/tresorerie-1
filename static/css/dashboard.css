@@ -830,34 +830,52 @@ main .filtres label {
     align-items: center;
     gap: 0.5rem;
     margin: 0;
+    padding: 0;
     background: transparent;
     color: var(--color-dark);
     font-size: 0.82rem;
     font-weight: 600;
+    line-height: 1;
 }
 
 main .filtres input[type="date"],
 main .filtres select {
     width: auto;
-    padding: 0.35rem 0.5rem;
+    height: 2.3rem;
+    margin: 0;
+    padding: 0 0.5rem;
     border: 1px solid var(--color-light);
     border-radius: var(--border-radius-1);
     background: var(--color-white);
     color: var(--color-dark);
+    font-size: 0.82rem;
+    line-height: 1.2;
 }
 
+main .filtres .filtre-valider,
 main .filtres .filtre-reset {
-    margin-left: auto;
-    padding: 0.45rem 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.3rem;
+    margin: 0;
+    padding: 0 0.9rem;
     border: none;
     border-radius: var(--border-radius-1);
     background: var(--color-primary);
     color: #fff;
     font-size: 0.78rem;
     font-weight: 600;
+    line-height: 1;
     cursor: pointer;
 }
 
+main .filtres .filtre-reset {
+    margin-left: auto;
+    text-decoration: none;
+}
+
+main .filtres .filtre-valider:hover,
 main .filtres .filtre-reset:hover {
     background: var(--color-primary-variant);
 }
@@ -1322,9 +1340,11 @@ main .btn-ajouter:active {
         gap: 0.5rem 0.8rem;
     }
 
+    main .filtres .filtre-valider,
     main .filtres .filtre-reset {
         margin-left: 0;
         width: 100%;
+        text-align: center;
     }
 
     main .graphique-card {
@@ -1497,6 +1517,167 @@ main .btn-ajouter:active {
 .badge-action.badge-modification { background: var(--color-primary); }
 .badge-action.badge-suppression { background: var(--color-danger); }
 .badge-action.badge-restauration { background: var(--color-warning); color: #363949; }
+
+/* ==================================================
+   IMPORT PAR PHOTO (OCR)
+   ================================================== */
+.popup-ocr {
+    width: 880px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.popup-aide {
+    font-size: 0.85rem;
+    color: var(--color-info-dark);
+    margin-bottom: 10px;
+}
+
+.ocr-statut {
+    min-height: 20px;
+    margin: 6px 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.ocr-statut.erreur {
+    color: #d32f2f;
+}
+
+.ocr-resultat h4 {
+    margin: 12px 0 6px;
+}
+
+.ocr-tableau {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+}
+
+.ocr-tableau th {
+    text-align: left;
+    font-size: 0.76rem;
+    color: var(--color-info-dark);
+    padding: 4px;
+}
+
+.ocr-tableau td {
+    padding: 3px;
+    vertical-align: middle;
+}
+
+.ocr-tableau input,
+.ocr-tableau select {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 6px;
+    font-size: 0.82rem;
+}
+
+.ocr-tableau .col-caisse { width: 17%; }
+.ocr-tableau .col-type { width: 12%; }
+.ocr-tableau .col-date { width: 17%; }
+.ocr-tableau .col-motif { width: 30%; }
+.ocr-tableau .col-montant { width: 16%; }
+.ocr-tableau .col-suppr { width: 8%; text-align: center; }
+
+.ocr-suppr {
+    background: transparent;
+    border: none;
+    color: #d32f2f;
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+}
+
+.ocr-selecteur-fichier {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.7rem 1rem;
+    margin: 6px 0;
+    border: 2px dashed var(--color-primary);
+    border-radius: var(--border-radius-1);
+    background: var(--color-light);
+    color: var(--color-dark);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ocr-selecteur-fichier:hover,
+.ocr-selecteur-fichier:focus-within {
+    background: var(--color-white);
+    border-color: var(--color-primary-variant);
+}
+
+.ocr-selecteur-icone {
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.ocr-selecteur-texte {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ocr-apercu {
+    display: block;
+    max-width: 100%;
+    max-height: 180px;
+    margin: 6px 0;
+    border-radius: var(--border-radius-1);
+    border: 1px solid var(--color-light);
+    object-fit: contain;
+}
+
+.btn-ocr-ligne {
+    background: transparent;
+    border: 1px dashed var(--color-primary);
+    color: var(--color-primary);
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+}
+
+.ocr-texte {
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+}
+
+.ocr-texte pre {
+    white-space: pre-wrap;
+    max-height: 140px;
+    overflow-y: auto;
+    background: #f6f6f9;
+    padding: 8px;
+    border-radius: 5px;
+    margin-top: 4px;
+}
+
+#ocr-enregistrer-btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background: var(--color-primary);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+#ocr-enregistrer-btn:disabled,
+#ocr-lire-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
 
 @media screen and (max-width: 1200px) {
     #table-caisse-toutes td:nth-child(6)::before { content: "Actions"; }

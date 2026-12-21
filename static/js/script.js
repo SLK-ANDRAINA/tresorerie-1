@@ -140,6 +140,27 @@ document.addEventListener('DOMContentLoaded', () => {
             champ.addEventListener('input', () => effacerErreurs(form));
         });
     });
+
+    const inputPhoto = document.getElementById('photo-ocr');
+    if (inputPhoto) {
+        inputPhoto.addEventListener('change', () => {
+            const fichier = inputPhoto.files && inputPhoto.files[0];
+            const nom = document.getElementById('ocr-nom-fichier');
+            const apercu = document.getElementById('ocr-apercu');
+            if (!fichier) {
+                if (nom) nom.textContent = 'Choisir une photo';
+                if (apercu) apercu.hidden = true;
+                return;
+            }
+            if (nom) nom.textContent = fichier.name;
+            if (apercu && fichier.type.startsWith('image/')) {
+                const url = URL.createObjectURL(fichier);
+                apercu.src = url;
+                apercu.hidden = false;
+                apercu.onload = () => URL.revokeObjectURL(url);
+            }
+        });
+    }
 });
 
 // ===================================================================
@@ -533,6 +554,220 @@ function notifierEnregistrement(data, message) {
  * @param {string} message - Le message à afficher
  * @param {string} type - 'success', 'warning' ou 'error'
  */
+// ===================================================================
+// IMPORT D'UNE PHOTO DE PAGE MANUSCRITE (OCR.space)
+// ===================================================================
+
+function reinitialiserOcr() {
+    const lignes = document.getElementById('ocr-lignes');
+    const resultat = document.getElementById('ocr-resultat');
+    const statut = document.getElementById('ocr-statut');
+    if (lignes) lignes.innerHTML = '';
+    if (resultat) resultat.hidden = true;
+    if (statut) {
+        statut.textContent = '';
+        statut.classList.remove('erreur');
+    }
+}
+
+function ouvrirOcr() {
+    const container = document.getElementById('popup-container-ocr');
+    if (!container) return;
+    reinitialiserOcr();
+    container.classList.remove('popup-hidden');
+}
+
+function chargerImage(fichier) {
+    return new Promise((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error('Image illisible.'));
+            image.src = lecteur.result;
+        };
+        lecteur.onerror = () => reject(new Error('Lecture du fichier impossible.'));
+        lecteur.readAsDataURL(fichier);
+    });
+}
+
+/**
+ * Réduit la photo sous 900 Ko (limite du plan gratuit OCR.space : 1 Mo)
+ */
+async function preparerPhoto(fichier) {
+    const limite = 900 * 1024;
+    if (fichier.size <= limite && /^image\/(jpeg|png|webp)$/.test(fichier.type)) {
+        return fichier;
+    }
+    const image = await chargerImage(fichier);
+    let echelle = Math.min(1, 2200 / Math.max(image.width, image.height));
+    const qualites = [0.85, 0.75, 0.65, 0.55, 0.45];
+    for (let essai = 0; essai < 4; essai++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * echelle);
+        canvas.height = Math.round(image.height * echelle);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const qualite of qualites) {
+            const blob = await new Promise(resoudre => canvas.toBlob(resoudre, 'image/jpeg', qualite));
+            if (blob && blob.size <= limite) {
+                return new File([blob], 'page.jpg', { type: 'image/jpeg' });
+            }
+        }
+        echelle *= 0.75;
+    }
+    throw new Error('Photo trop lourde, même après compression.');
+}
+
+async function lancerOcr() {
+    if (typeof OCR_URL === 'undefined') return;
+    const input = document.getElementById('photo-ocr');
+    const statut = document.getElementById('ocr-statut');
+    const bouton = document.getElementById('ocr-lire-btn');
+    const resultat = document.getElementById('ocr-resultat');
+    if (!input || !input.files || !input.files[0]) {
+        statut.textContent = 'Choisissez une photo.';
+        statut.classList.add('erreur');
+        return;
+    }
+    bouton.disabled = true;
+    statut.classList.remove('erreur');
+    statut.textContent = 'Lecture de la photo en cours...';
+    resultat.hidden = true;
+    try {
+        const photo = await preparerPhoto(input.files[0]);
+        const formData = new FormData();
+        formData.append('photo', photo, photo.name || 'page.jpg');
+        const reponse = await fetch(OCR_URL, {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        });
+        const data = await reponse.json();
+        if (!data.success) {
+            throw new Error(data.error || 'Lecture impossible.');
+        }
+        const lignes = document.getElementById('ocr-lignes');
+        lignes.innerHTML = '';
+        (data.operations || []).forEach(ajouterLigneOcr);
+        if (!data.operations || !data.operations.length) {
+            statut.textContent = 'Aucune opération reconnue. Le texte lu est affiché ci-dessous.';
+            ajouterLigneOcr();
+        } else {
+            statut.textContent = data.operations.length + ' opération(s) reconnue(s). Vérifiez puis enregistrez.';
+        }
+        document.getElementById('ocr-texte-brut').textContent = data.texte || '';
+        resultat.hidden = false;
+    } catch (erreur) {
+        statut.textContent = erreur.message || 'Erreur pendant la lecture.';
+        statut.classList.add('erreur');
+    } finally {
+        bouton.disabled = false;
+    }
+}
+
+function ajouterLigneOcr(operation) {
+    const op = operation || {};
+    const tbody = document.getElementById('ocr-lignes');
+    if (!tbody) return;
+    const tr = document.createElement('tr');
+    const caisse = op.type_caisse === 'Petite Caisse' ? 'Petite Caisse' : 'Grande Caisse';
+    const type = op.type === 'Sortie' ? 'Sortie' : 'Entrée';
+    const date = op.date || new Date().toISOString().split('T')[0];
+    tr.innerHTML =
+        '<td class="col-caisse"><select class="ocr-caisse">' +
+        '<option' + (caisse === 'Grande Caisse' ? ' selected' : '') + '>Grande Caisse</option>' +
+        '<option' + (caisse === 'Petite Caisse' ? ' selected' : '') + '>Petite Caisse</option>' +
+        '</select></td>' +
+        '<td class="col-type"><select class="ocr-type">' +
+        '<option' + (type === 'Entrée' ? ' selected' : '') + '>Entrée</option>' +
+        '<option' + (type === 'Sortie' ? ' selected' : '') + '>Sortie</option>' +
+        '</select></td>' +
+        '<td class="col-date"><input type="date" class="ocr-date"></td>' +
+        '<td class="col-motif"><input type="text" class="ocr-motif" maxlength="255"></td>' +
+        '<td class="col-montant"><input type="number" class="ocr-montant" step="500" min="0"></td>' +
+        '<td class="col-suppr"><button type="button" class="ocr-suppr" title="Retirer cette ligne" aria-label="Retirer cette ligne">×</button></td>';
+    tr.querySelector('.ocr-date').value = date;
+    tr.querySelector('.ocr-motif').value = op.motif || '';
+    tr.querySelector('.ocr-montant').value = op.montant ? String(op.montant) : '';
+    tr.querySelector('.ocr-suppr').addEventListener('click', () => tr.remove());
+    tbody.appendChild(tr);
+}
+
+async function enregistrerOcr() {
+    if (typeof AJOUTER_CAISSE_URL === 'undefined') return;
+    const statut = document.getElementById('ocr-statut');
+    const bouton = document.getElementById('ocr-enregistrer-btn');
+    const lignes = Array.from(document.querySelectorAll('#ocr-lignes tr'));
+    const aEnregistrer = [];
+    for (const tr of lignes) {
+        const motif = tr.querySelector('.ocr-motif').value.trim();
+        const montant = tr.querySelector('.ocr-montant').value;
+        const date = tr.querySelector('.ocr-date').value;
+        if (!motif && !montant) continue;
+        if (!motif || !montant || parseFloat(montant) <= 0 || !date) {
+            statut.textContent = 'Une ligne est incomplète : motif, date et montant sont requis.';
+            statut.classList.add('erreur');
+            return;
+        }
+        aEnregistrer.push({
+            type_caisse: tr.querySelector('.ocr-caisse').value,
+            type: tr.querySelector('.ocr-type').value,
+            date: date,
+            motif: motif,
+            montant: montant,
+        });
+    }
+    if (!aEnregistrer.length) {
+        statut.textContent = 'Aucune ligne à enregistrer.';
+        statut.classList.add('erreur');
+        return;
+    }
+    bouton.disabled = true;
+    statut.classList.remove('erreur');
+    let reussis = 0;
+    let googleKo = false;
+    let derniereErreur = '';
+    for (let i = 0; i < aEnregistrer.length; i++) {
+        statut.textContent = 'Enregistrement ' + (i + 1) + ' / ' + aEnregistrer.length + '...';
+        const formData = new FormData();
+        formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+        Object.keys(aEnregistrer[i]).forEach(cle => formData.append(cle, aEnregistrer[i][cle]));
+        try {
+            const reponse = await fetch(AJOUTER_CAISSE_URL, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            });
+            const data = await reponse.json();
+            if (!data.success) {
+                derniereErreur = data.error || '';
+                continue;
+            }
+            reussis++;
+            if (data.google_sheets_ok === false) googleKo = true;
+            const type = data.data.type_caisse === 'Grande Caisse' ? 'gc' : 'pc';
+            ajouterLigneTableau(type, data.data);
+            if (data.totaux) mettreAJourTotaux(data.totaux);
+        } catch (erreur) {
+            derniereErreur = 'Erreur réseau.';
+        }
+    }
+    bouton.disabled = false;
+    if (reussis === 0) {
+        statut.textContent = 'Aucune opération enregistrée. ' + derniereErreur;
+        statut.classList.add('erreur');
+        return;
+    }
+    hidePopup('ocr');
+    if (googleKo) {
+        afficherNotification('⚠️ ' + reussis + ' opération(s) enregistrée(s), mais Google Sheets n\'a pas été mis à jour.', 'warning');
+    } else if (reussis < aEnregistrer.length) {
+        afficherNotification('⚠️ ' + reussis + ' opération(s) enregistrée(s), ' + (aEnregistrer.length - reussis) + ' en échec.', 'warning');
+    } else {
+        afficherNotification('✅ ' + reussis + ' opération(s) ajoutée(s) avec succès !', 'success');
+    }
+}
+
 function afficherNotification(message, type = 'success') {
     let notif = document.getElementById('notification-popup');
 

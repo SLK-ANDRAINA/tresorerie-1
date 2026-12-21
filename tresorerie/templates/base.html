@@ -6,8 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Tableau de bord{% endblock %} — Trésorerie</title>
 
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/logo/favicon.svg' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/logo/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/logo/favicon-48x48.png' %}">
+    <link rel="alternate icon" href="{% static 'images/logo/favicon.ico' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/logo/apple-touch-icon.png' %}">
+
     <!-- CSS -->
-    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=5"/>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=9"/>
     <link rel="stylesheet" href="{% static 'css/dataTables.dataTables.css' %}" />
     <link rel="stylesheet" href="{% static 'css/notifications.css' %}?v=3" />
 
@@ -169,7 +176,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="{% static 'js/script.js' %}?v=5"></script>
+    <script src="{% static 'js/script.js' %}?v=6"></script>
 
     <script>
         const sideMenu = document.querySelector("aside");
@@ -310,6 +317,7 @@
                 const table = $(this);
                 const entetes = table.find('thead th').toArray().map(th => $(th).text().trim().toLowerCase());
                 const idxDate = entetes.indexOf('date');
+                const titreExport = table.data('export-title') || 'Trésorerie';
                 const config = {
                     language: {
                         url: "{% static 'js/langue/fr_fr.json' %}",
@@ -328,9 +336,9 @@
                         bottomEnd: 'paging',
                     },
                     buttons: [
-                        { extend: 'excelHtml5', text: 'Excel', title: 'Trésorerie', exportOptions: optionsExport },
-                        { extend: 'pdfHtml5', text: 'PDF', title: 'Trésorerie', orientation: 'landscape', pageSize: 'A4', exportOptions: optionsExport },
-                        { extend: 'print', text: 'Imprimer', title: 'Trésorerie', exportOptions: optionsExport },
+                        { extend: 'excelHtml5', text: 'Excel', title: titreExport, exportOptions: optionsExport },
+                        { extend: 'pdfHtml5', text: 'PDF', title: titreExport, orientation: 'landscape', pageSize: 'A4', exportOptions: optionsExport },
+                        { extend: 'print', text: 'Imprimer', title: titreExport, exportOptions: optionsExport },
                     ],
                 };
                 // Tableau « Dernières opérations » du dashboard : aperçu simple sans contrôles

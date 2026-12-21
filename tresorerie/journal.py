@@ -1,7 +1,9 @@
 """Helpers pour le journal des opérations et la validation des champs."""
 from datetime import datetime
 
-from tresorerie.models import JournalOperation
+from django.utils.dateparse import parse_date
+
+from tresorerie.models import Caisse, JournalOperation
 
 
 def utilisateur_valide(utilisateur):
@@ -24,6 +26,27 @@ def enregistrer_journal(operation, action, utilisateur=None, details=''):
         motif=operation.motif,
         somme=operation.somme,
     )
+
+
+def _date_valide(texte):
+    try:
+        return parse_date(texte or '')
+    except ValueError:
+        return None
+
+
+def filtrer_journal(debut='', fin='', caisse='', limite=500):
+    """Retourne les entrées du journal filtrées par date d'opération et par caisse."""
+    entrees = JournalOperation.objects.select_related('utilisateur')
+    date_debut = _date_valide(debut)
+    if date_debut:
+        entrees = entrees.filter(date__gte=date_debut)
+    date_fin = _date_valide(fin)
+    if date_fin:
+        entrees = entrees.filter(date__lte=date_fin)
+    if caisse in dict(Caisse.TYPE_CAISSE_CHOICES):
+        entrees = entrees.filter(type_caisse=caisse)
+    return entrees[:limite]
 
 
 def formater_ariary(valeur):

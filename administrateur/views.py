@@ -5,13 +5,33 @@ from django.utils import timezone
 
 from tresorerie.decorators import role_required
 from tresorerie.google_sheets import synchroniser_sans_bloquer
+from tresorerie.ocr import TAILLE_MAX, ErreurOcr, extraire_operations
 from tresorerie.journal import (
     enregistrer_journal,
+    filtrer_journal,
     formater_ariary,
     valider_operation,
 )
-from tresorerie.models import Caisse, JournalOperation
+from tresorerie.models import Caisse
 from tresorerie.statistiques import calcul_total, graphique_mensuel
+
+
+@require_POST
+@role_required('admin')
+def ocr_photo(request):
+    """Lit une photo de page manuscrite et renvoie les opérations proposées."""
+    photo = request.FILES.get('photo')
+    if not photo:
+        return JsonResponse({'success': False, 'error': 'Aucune photo reçue.'}, status=400)
+    if photo.size > TAILLE_MAX:
+        return JsonResponse({'success': False, 'error': 'Photo trop lourde (max 5 Mo).'}, status=400)
+    if not (photo.content_type or '').startswith('image/'):
+        return JsonResponse({'success': False, 'error': 'Le fichier doit être une image.'}, status=400)
+    try:
+        operations, texte_brut = extraire_operations(photo, request.POST.get('date') or None)
+    except ErreurOcr as erreur:
+        return JsonResponse({'success': False, 'error': str(erreur)}, status=400)
+    return JsonResponse({'success': True, 'operations': operations, 'texte': texte_brut})
 
 
 def _totaux():
@@ -62,11 +82,17 @@ def admin_dashboard_view(request):
 @role_required('admin')
 def journal_view(request):
     """Page du journal des modifications et de la corbeille."""
-    entrees = JournalOperation.objects.select_related('utilisateur')[:500]
+    filtre_debut = (request.GET.get('debut') or '').strip()
+    filtre_fin = (request.GET.get('fin') or '').strip()
+    filtre_caisse = (request.GET.get('caisse') or '').strip()
+    entrees = filtrer_journal(filtre_debut, filtre_fin, filtre_caisse)
     operations_supprimees = Caisse.all_objects.filter(supprime=True)
     return render(request, 'admin/journal.html', {
         'entrees_journal': entrees,
         'operations_supprimees': operations_supprimees,
+        'filtre_debut': filtre_debut,
+        'filtre_fin': filtre_fin,
+        'filtre_caisse': filtre_caisse,
     })
 
 

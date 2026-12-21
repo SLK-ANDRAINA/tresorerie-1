@@ -2,15 +2,134 @@ import json
 from datetime import date
 from unittest.mock import patch
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from tresorerie.google_sheets import construire_onglets, construire_requetes, synchroniser
+from tresorerie.journal import enregistrer_journal, filtrer_journal
 from tresorerie.models import Caisse, CustomUser
+from tresorerie.ocr import analyser_texte
 
 
 def valeurs(ligne):
     return [next(iter(c['userEnteredValue'].values())) for c in ligne]
+
+
+class JournalFiltresTests(TestCase):
+    def setUp(self):
+        self.admin = CustomUser.objects.create_superuser('admin@example.com', 'x')
+        for caisse, jour in [
+            ('Grande Caisse', date(2026, 11, 15)),
+            ('Grande Caisse', date(2026, 12, 5)),
+            ('Petite Caisse', date(2026, 12, 10)),
+        ]:
+            operation = Caisse.objects.create(
+                type_caisse=caisse, type_operation='Entrée',
+                date=jour, motif='Offrande', somme=1000)
+            enregistrer_journal(operation, 'creation', self.admin)
+
+    def test_filtre_caisse(self):
+        self.assertEqual(len(filtrer_journal(caisse='Petite Caisse')), 1)
+        self.assertEqual(len(filtrer_journal(caisse='Grande Caisse')), 2)
+
+    def test_filtre_dates(self):
+        self.assertEqual(len(filtrer_journal(debut='2026-12-01', fin='2026-12-31')), 2)
+        self.assertEqual(len(filtrer_journal(debut='2026-12-01')), 2)
+        self.assertEqual(len(filtrer_journal(fin='2026-11-30')), 1)
+
+    def test_filtres_combines(self):
+        self.assertEqual(len(filtrer_journal(debut='2026-12-01', caisse='Grande Caisse')), 1)
+
+    def test_dates_invalides_ignorees(self):
+        self.assertEqual(len(filtrer_journal(debut='xx', fin='2026-99-99', caisse='Autre')), 3)
+
+
+class OcrAnalyseTests(TestCase):
+    def test_lignes_manuscrites(self):
+        texte = (
+            'Grande Caisse\n'
+            '12/12/2026 Achat farine 10 000 Ar\n'
+            '13/12/2026 Offrande 50000\n'
+            'Total 60000\n'
+        )
+        ops = analyser_texte(texte, date(2026, 12, 20))
+        self.assertEqual(len(ops), 2)
+        self.assertEqual(ops[0]['type_caisse'], 'Grande Caisse')
+        self.assertEqual(ops[0]['date'], '2026-12-12')
+        self.assertEqual(ops[0]['type'], 'Sortie')
+        self.assertEqual(ops[0]['montant'], 10000)
+        self.assertEqual(ops[0]['motif'], 'Achat farine')
+        self.assertEqual(ops[1]['type'], 'Entrée')
+        self.assertEqual(ops[1]['montant'], 50000)
+        self.assertEqual(ops[1]['motif'], 'Offrande')
+
+    def test_date_par_defaut_et_petite_caisse(self):
+        ops = analyser_texte('Petite Caisse\nAchat craie 2 500', date(2026, 12, 20))
+        self.assertEqual(len(ops), 1)
+        self.assertEqual(ops[0]['date'], '2026-12-20')
+        self.assertEqual(ops[0]['type_caisse'], 'Petite Caisse')
+        self.assertEqual(ops[0]['montant'], 2500)
+
+    def test_montant_avant_une_quantite(self):
+        ops = analyser_texte('10 000 Ar pour 3 sacs de riz')
+        self.assertEqual(len(ops), 1)
+        self.assertEqual(ops[0]['montant'], 10000)
+
+    def test_ligne_sans_montant_ignoree(self):
+        self.assertEqual(analyser_texte('Dimanche ordinaire\nAucun chiffre ici'), [])
+
+
+class OcrVueTests(TestCase):
+    def setUp(self):
+        self.client.force_login(
+            CustomUser.objects.create_superuser('admin@example.com', 'x'),
+            backend='tresorerie.backends.EmailAuthBackend')
+
+    def photo(self):
+        return SimpleUploadedFile('page.jpg', b'\xff\xd8\xff\xd9', content_type='image/jpeg')
+
+    @override_settings(OCR_SPACE_API_KEY='')
+    def test_cle_absente(self):
+        reponse = self.client.post(reverse('ocr_photo'), {'photo': self.photo()})
+        self.assertEqual(reponse.status_code, 400)
+        self.assertIn('OCR non configuré', reponse.json()['error'])
+
+    def test_sans_photo(self):
+        reponse = self.client.post(reverse('ocr_photo'), {})
+        self.assertEqual(reponse.status_code, 400)
+
+    @override_settings(OCR_SPACE_API_KEY='cle-test')
+    @patch('tresorerie.ocr.requests.post')
+    def test_photo_lue(self, post):
+        post.return_value.json.return_value = {
+            'OCRExitCode': 1,
+            'IsErroredOnProcessing': False,
+            'ParsedResults': [{'ParsedText': '12/12/2026 Achat farine 10 000 Ar'}],
+        }
+        reponse = self.client.post(reverse('ocr_photo'), {
+            'photo': self.photo(), 'date': '2026-12-20'})
+        self.assertEqual(reponse.status_code, 200)
+        donnees = reponse.json()
+        self.assertTrue(donnees['success'])
+        self.assertEqual(donnees['operations'][0]['type'], 'Sortie')
+        self.assertEqual(donnees['operations'][0]['motif'], 'Achat farine')
+        self.assertEqual(donnees['operations'][0]['montant'], 10000)
+        params = post.call_args.kwargs['data']
+        self.assertEqual(params['OCREngine'], '3')
+        self.assertEqual(params['language'], 'fre')
+
+    @override_settings(OCR_SPACE_API_KEY='cle-test')
+    @patch('tresorerie.ocr.requests.post')
+    def test_erreur_api(self, post):
+        post.return_value.json.return_value = {
+            'IsErroredOnProcessing': True,
+            'ErrorMessage': ['Timed out waiting for results.'],
+        }
+        reponse = self.client.post(reverse('ocr_photo'), {'photo': self.photo()})
+        self.assertEqual(reponse.status_code, 400)
+        self.assertFalse(reponse.json()['success'])
 
 
 class ContenuTests(TestCase):

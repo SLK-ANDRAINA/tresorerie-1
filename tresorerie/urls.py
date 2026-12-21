@@ -7,6 +7,7 @@ from administrateur.views import (
     journal_view,
     modifier_caisse,
     restaurer_caisse,
+    ocr_photo,
     supprimer_caisse,
 )
 from utilisateur.views import user_dashboard_view
@@ -23,4 +24,5 @@ urlpatterns = [
     path('caisse/supprimer/', supprimer_caisse, name='supprimer_caisse'),
     path('caisse/restaurer/', restaurer_caisse, name='restaurer_caisse'),
     path('journal/', journal_view, name='journal_operations'),
+    path('caisse/ocr/', ocr_photo, name='ocr_photo'),
 ]

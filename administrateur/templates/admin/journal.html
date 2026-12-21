@@ -12,9 +12,27 @@
     </div>
     <p class="journal-intro">Historique des créations, modifications, suppressions et restaurations d'opérations.</p>
 
+    <form method="get" class="filtres" role="search" aria-label="Filtres du journal">
+        <label for="journal-date-debut">Du
+            <input type="date" id="journal-date-debut" name="debut" value="{{ filtre_debut }}" aria-label="Date de début">
+        </label>
+        <label for="journal-date-fin">Au
+            <input type="date" id="journal-date-fin" name="fin" value="{{ filtre_fin }}" aria-label="Date de fin">
+        </label>
+        <label for="journal-caisse">Caisse
+            <select id="journal-caisse" name="caisse" aria-label="Caisse">
+                <option value="">Toutes</option>
+                <option value="Grande Caisse" {% if filtre_caisse == 'Grande Caisse' %}selected{% endif %}>Grande Caisse</option>
+                <option value="Petite Caisse" {% if filtre_caisse == 'Petite Caisse' %}selected{% endif %}>Petite Caisse</option>
+            </select>
+        </label>
+        <button type="submit" class="filtre-valider">Filtrer</button>
+        <a href="{% url 'journal_operations' %}" class="filtre-reset">Réinitialiser</a>
+    </form>
+
     <div class="recent-enter">
         <h2>Historique</h2>
-        <table class="datatable" id="table-journal">
+        <table class="datatable" id="table-journal" data-export-title="Journal des modifications">
             <thead>
                 <tr>
                     <th>Date et heure</th>
@@ -49,7 +67,7 @@
     <div class="recent-enter" id="bloc-corbeille" style="display: none;">
         <h2>Corbeille (opérations supprimées)</h2>
         <p class="journal-intro">Ces opérations sont masquées des tableaux et des totaux. Elles restent en base et peuvent être restaurées.</p>
-        <table class="datatable" id="table-corbeille">
+        <table class="datatable" id="table-corbeille" data-export-title="Corbeille des opérations">
             <thead>
                 <tr>
                     <th>Type Caisse</th>
