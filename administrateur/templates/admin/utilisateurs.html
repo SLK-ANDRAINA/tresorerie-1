@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Utilisateurs{% endblock %}
+
+{% block content %}
+<div id="utilisateurs" class="content-section">
+    <div class="page-entete">
+        <h1>UTILISATEURS</h1>
+    </div>
+    <p class="journal-intro">Créez les comptes, modifiez leurs informations, activez-les ou désactivez-les et changez leurs mots de passe.</p>
+
+    <div class="carte-formulaire">
+        <h2>Ajouter un utilisateur</h2>
+        <form method="post" class="formulaire-grille" id="form-ajout-utilisateur">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="creer">
+            <div>
+                <label for="new-prenom">Prénom</label>
+                <input type="text" id="new-prenom" name="prenom" maxlength="150" required>
+            </div>
+            <div>
+                <label for="new-nom">Nom</label>
+                <input type="text" id="new-nom" name="nom" maxlength="150" required>
+            </div>
+            <div>
+                <label for="new-email">Email</label>
+                <input type="email" id="new-email" name="email" maxlength="254" required>
+            </div>
+            <div>
+                <label for="new-mdp">Mot de passe</label>
+                <input type="password" id="new-mdp" name="mdp" minlength="6" required>
+            </div>
+            <div>
+                <label for="new-mdp2">Confirmer</label>
+                <input type="password" id="new-mdp2" name="mdp2" minlength="6" required>
+            </div>
+            <button type="submit" class="btn-ajouter" id="btn-ajouter-utilisateur">Ajouter</button>
+        </form>
+    </div>
+
+    <div class="recent-enter">
+        <h2>Comptes ({{ utilisateurs|length }})</h2>
+        <div class="table-defilante">
+            <table class="table-gestion">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in utilisateurs %}
+                    <tr>
+                        <td>
+                            {{ u.get_full_name|default:"—" }}
+                            {% if u == user %}<span class="text-muted">(vous)</span>{% endif %}
+                        </td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            {% if u.is_superuser %}
+                                <span class="badge-action badge-modification">Admin</span>
+                            {% else %}
+                                <span class="badge-action badge-creation">Utilisateur</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge-action badge-creation">Actif</span>
+                            {% else %}
+                                <span class="badge-action badge-suppression">Désactivé</span>
+                            {% endif %}
+                        </td>
+                        <td class="col-actions">
+                            <button type="button" class="btn-action btn-modifier"
+                                    data-id="{{ u.id }}"
+                                    data-prenom="{{ u.first_name }}"
+                                    data-nom="{{ u.last_name }}"
+                                    data-email="{{ u.email }}"
+                                    onclick="ouvrirModifierUtilisateur(this)">Modifier</button>
+                            <button type="button" class="btn-action btn-modifier"
+                                    data-id="{{ u.id }}"
+                                    data-nom="{{ u.get_full_name|default:u.email }}"
+                                    onclick="ouvrirMdp(this)">Mot de passe</button>
+                            {% if u != user %}
+                            <form method="post" class="form-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="basculer">
+                                <input type="hidden" name="id" value="{{ u.id }}">
+                                {% if u.is_active %}
+                                <button type="submit" class="btn-action btn-supprimer">Désactiver</button>
+                                {% else %}
+                                <button type="submit" class="btn-action btn-restaurer">Activer</button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">Aucun utilisateur.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pop-up Modifier un utilisateur -->
+<div id="popup-container-utilisateur" class="popup-container popup-hidden">
+    <div class="popup">
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('utilisateur')">×</span>
+        <h3>Modifier l'utilisateur</h3>
+        <form id="form-utilisateur" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="modifier">
+            <input type="hidden" name="id" id="utilisateur-id">
+            <label for="utilisateur-prenom">Prénom :</label>
+            <input type="text" id="utilisateur-prenom" name="prenom" maxlength="150" required>
+            <label for="utilisateur-nom">Nom :</label>
+            <input type="text" id="utilisateur-nom" name="nom" maxlength="150" required>
+            <label for="utilisateur-email">Email :</label>
+            <input type="email" id="utilisateur-email" name="email" maxlength="254" required>
+            <button class="popup" type="submit">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- Pop-up Changer le mot de passe -->
+<div id="popup-container-mdp" class="popup-container popup-hidden">
+    <div class="popup">
+        <span class="popup-close" role="button" tabindex="0" aria-label="Fermer" onclick="hidePopup('mdp')">×</span>
+        <h3>Changer le mot de passe</h3>
+        <p class="popup-aide" id="mdp-nom"></p>
+        <form id="form-mdp" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mot_de_passe">
+            <input type="hidden" name="id" id="mdp-id">
+            <label for="mdp-valeur">Nouveau mot de passe :</label>
+            <input type="password" id="mdp-valeur" name="mdp" minlength="6" required>
+            <label for="mdp-confirmation">Confirmer le mot de passe :</label>
+            <input type="password" id="mdp-confirmation" name="mdp2" minlength="6" required>
+            <button class="popup" type="submit">Changer le mot de passe</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Affiche un chargement pendant l'ajout d'un utilisateur
+    const formAjoutUtilisateur = document.getElementById('form-ajout-utilisateur');
+    if (formAjoutUtilisateur) {
+        formAjoutUtilisateur.addEventListener('submit', () => {
+            const bouton = document.getElementById('btn-ajouter-utilisateur');
+            if (!bouton) return;
+            bouton.disabled = true;
+            bouton.classList.add('btn-chargement');
+            bouton.innerHTML = '<span class="chargement-spinner" aria-hidden="true"></span>Ajout en cours...';
+        });
+    }
+
+    function ouvrirModifierUtilisateur(bouton) {
+        const d = bouton.dataset;
+        document.getElementById('utilisateur-id').value = d.id;
+        document.getElementById('utilisateur-prenom').value = d.prenom;
+        document.getElementById('utilisateur-nom').value = d.nom;
+        document.getElementById('utilisateur-email').value = d.email;
+        document.getElementById('popup-container-utilisateur').classList.remove('popup-hidden');
+    }
+
+    function ouvrirMdp(bouton) {
+        const d = bouton.dataset;
+        document.getElementById('mdp-id').value = d.id;
+        document.getElementById('mdp-nom').textContent = 'Compte : ' + d.nom;
+        document.getElementById('popup-container-mdp').classList.remove('popup-hidden');
+    }
+</script>
+{% endblock %}

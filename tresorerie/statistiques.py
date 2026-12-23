@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from django.db.models import Sum
 from django.utils.formats import date_format
@@ -66,3 +67,55 @@ def graphique_mensuel(nb_mois=6):
             m['h_sorties'] = 0
 
     return mois
+
+
+def _mois_valide(mois):
+    """Retourne le premier jour du mois 'AAAA-MM', sinon le mois en cours."""
+    try:
+        annee, numero = (int(morceau) for morceau in (mois or '').split('-'))
+        return date(annee, numero, 1)
+    except (TypeError, ValueError):
+        aujourd_hui = date.today()
+        return date(aujourd_hui.year, aujourd_hui.month, 1)
+
+
+def _mois_suivant(d):
+    if d.month == 12:
+        return date(d.year + 1, 1, 1)
+    return date(d.year, d.month + 1, 1)
+
+
+def rapport_mensuel(mois=''):
+    """Bilan d'un mois : entrées, sorties et solde par caisse, et ses opérations."""
+    debut = _mois_valide(mois)
+    fin = _mois_suivant(debut)
+    operations = Caisse.objects.filter(date__gte=debut, date__lt=fin)
+
+    caisses = []
+    total_entrees = total_sorties = Decimal(0)
+    for type_caisse in ('Grande Caisse', 'Petite Caisse'):
+        lignes = operations.filter(type_caisse=type_caisse)
+        entrees = lignes.filter(type_operation='Entrée').aggregate(
+            total=Sum('somme'))['total'] or Decimal(0)
+        sorties = lignes.filter(type_operation='Sortie').aggregate(
+            total=Sum('somme'))['total'] or Decimal(0)
+        total_entrees += entrees
+        total_sorties += sorties
+        caisses.append({
+            'type_caisse': type_caisse,
+            'entrees': entrees,
+            'sorties': sorties,
+            'solde': entrees - sorties,
+        })
+
+    return {
+        'debut': debut,
+        'fin': fin,
+        'mois': debut.strftime('%Y-%m'),
+        'libelle': date_format(debut, 'F Y').capitalize(),
+        'operations': operations,
+        'caisses': caisses,
+        'total_entrees': total_entrees,
+        'total_sorties': total_sorties,
+        'total_solde': total_entrees - total_sorties,
+    }

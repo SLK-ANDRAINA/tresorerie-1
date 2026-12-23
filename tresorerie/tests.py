@@ -11,6 +11,7 @@ from tresorerie.google_sheets import construire_onglets, construire_requetes, sy
 from tresorerie.journal import enregistrer_journal, filtrer_journal
 from tresorerie.models import Caisse, CustomUser
 from tresorerie.ocr import analyser_texte
+from tresorerie.statistiques import rapport_mensuel
 
 
 def valeurs(ligne):
@@ -44,6 +45,143 @@ class JournalFiltresTests(TestCase):
 
     def test_dates_invalides_ignorees(self):
         self.assertEqual(len(filtrer_journal(debut='xx', fin='2026-99-99', caisse='Autre')), 3)
+
+
+class JournalRechercheTests(TestCase):
+    def setUp(self):
+        admin = CustomUser.objects.create_superuser('admin@example.com', 'x')
+        for motif, details in [('Achat farine', 'Dépense'), ('Offrande dominicale', 'Reçu')]:
+            operation = Caisse.objects.create(
+                type_caisse='Grande Caisse', type_operation='Sortie',
+                date=date(2026, 12, 1), motif=motif, somme=1000)
+            enregistrer_journal(operation, 'creation', admin, details)
+
+    def test_recherche_dans_motif_et_details(self):
+        self.assertEqual(len(filtrer_journal(recherche='farine')), 1)
+        self.assertEqual(len(filtrer_journal(recherche='reçu')), 1)
+        self.assertEqual(len(filtrer_journal(recherche='inconnu')), 0)
+        self.assertEqual(len(filtrer_journal(recherche='  ')), 2)
+
+
+class RapportMensuelTests(TestCase):
+    def setUp(self):
+        Caisse.objects.create(type_caisse='Grande Caisse', type_operation='Entrée',
+                              date=date(2026, 12, 5), motif='Offrande', somme=10000)
+        Caisse.objects.create(type_caisse='Grande Caisse', type_operation='Sortie',
+                              date=date(2026, 12, 10), motif='Achat', somme=2500)
+        Caisse.objects.create(type_caisse='Petite Caisse', type_operation='Entrée',
+                              date=date(2026, 12, 20), motif='Don', somme=500)
+        Caisse.objects.create(type_caisse='Grande Caisse', type_operation='Entrée',
+                              date=date(2026, 11, 30), motif='Novembre', somme=9999)
+
+    def test_bilan_du_mois(self):
+        rapport = rapport_mensuel('2026-12')
+        grande, petite = rapport['caisses']
+        self.assertEqual((grande['entrees'], grande['sorties'], grande['solde']),
+                         (10000, 2500, 7500))
+        self.assertEqual((petite['entrees'], petite['sorties'], petite['solde']),
+                         (500, 0, 500))
+        self.assertEqual(rapport['total_entrees'], 10500)
+        self.assertEqual(rapport['total_sorties'], 2500)
+        self.assertEqual(rapport['total_solde'], 8000)
+        self.assertEqual(rapport['operations'].count(), 3)
+        self.assertEqual(rapport['mois'], '2026-12')
+
+    def test_mois_invalide_retombe_sur_le_mois_courant(self):
+        aujourd_hui = date.today()
+        rapport = rapport_mensuel('nimporte')
+        self.assertEqual((rapport['debut'].year, rapport['debut'].month),
+                         (aujourd_hui.year, aujourd_hui.month))
+        rapport = rapport_mensuel('2026-13')
+        self.assertEqual(rapport['mois'], aujourd_hui.strftime('%Y-%m'))
+
+
+class UtilisateursTests(TestCase):
+    def setUp(self):
+        self.admin = CustomUser.objects.create_superuser('admin@example.com', 'x')
+        self.client.force_login(self.admin, backend='tresorerie.backends.EmailAuthBackend')
+
+    def poster(self, **donnees):
+        return self.client.post(reverse('gestion_utilisateurs'), donnees)
+
+    def test_creer_utilisateur(self):
+        reponse = self.poster(action='creer', prenom='Jean', nom='Rakoto',
+                              email='jean@example.com', mdp='secret1', mdp2='secret1')
+        self.assertEqual(reponse.status_code, 302)
+        utilisateur = CustomUser.objects.get(email='jean@example.com')
+        self.assertEqual(utilisateur.first_name, 'Jean')
+        self.assertTrue(utilisateur.is_active)
+        self.assertFalse(utilisateur.is_superuser)
+        self.assertTrue(utilisateur.check_password('secret1'))
+
+    def test_email_deja_utilise(self):
+        self.poster(action='creer', prenom='Jean', nom='Rakoto',
+                    email='ADMIN@example.com', mdp='secret1', mdp2='secret1')
+        self.assertEqual(CustomUser.objects.count(), 1)
+
+    def test_mots_de_passe_differents(self):
+        self.poster(action='creer', prenom='Jean', nom='Rakoto',
+                    email='jean@example.com', mdp='secret1', mdp2='secret2')
+        self.assertEqual(CustomUser.objects.count(), 1)
+
+    def test_modifier_et_changer_mot_de_passe(self):
+        utilisateur = CustomUser.objects.create_user(
+            'jean@example.com', 'secret1', first_name='Jean', last_name='R')
+        self.poster(action='modifier', id=utilisateur.id, prenom='Jean', nom='Rakoto',
+                    email='jean.rakoto@example.com')
+        utilisateur.refresh_from_db()
+        self.assertEqual(utilisateur.email, 'jean.rakoto@example.com')
+        self.assertEqual(utilisateur.get_full_name(), 'Jean Rakoto')
+        self.poster(action='mot_de_passe', id=utilisateur.id,
+                    mdp='nouveau1', mdp2='nouveau1')
+        utilisateur.refresh_from_db()
+        self.assertTrue(utilisateur.check_password('nouveau1'))
+
+    def test_desactiver_et_reactiver(self):
+        utilisateur = CustomUser.objects.create_user('jean@example.com', 'secret1')
+        self.poster(action='basculer', id=utilisateur.id)
+        utilisateur.refresh_from_db()
+        self.assertFalse(utilisateur.is_active)
+        self.poster(action='basculer', id=utilisateur.id)
+        utilisateur.refresh_from_db()
+        self.assertTrue(utilisateur.is_active)
+
+    def test_ne_pas_desactiver_son_propre_compte(self):
+        self.poster(action='basculer', id=self.admin.id)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_acces_reserve_admin(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('gestion_utilisateurs')).status_code, 302)
+        membre = CustomUser.objects.create_user('membre@example.com', 'secret1')
+        self.client.force_login(membre, backend='tresorerie.backends.EmailAuthBackend')
+        self.assertEqual(self.client.get(reverse('gestion_utilisateurs')).status_code, 302)
+
+
+class SynchronisationManuelleTests(TestCase):
+    def setUp(self):
+        self.client.force_login(
+            CustomUser.objects.create_superuser('admin@example.com', 'x'),
+            backend='tresorerie.backends.EmailAuthBackend')
+
+    @override_settings(GOOGLE_SHEETS_ID='abc')
+    @patch('administrateur.views.synchroniser')
+    def test_bouton_synchronise(self, sync):
+        reponse = self.client.post(reverse('synchroniser_google_sheets'))
+        self.assertEqual(reponse.status_code, 302)
+        sync.assert_called_once_with()
+
+    @override_settings(GOOGLE_SHEETS_ID='abc')
+    @patch('administrateur.views.synchroniser', side_effect=OSError('hors ligne'))
+    def test_echec_signale(self, sync):
+        reponse = self.client.post(reverse('synchroniser_google_sheets'))
+        self.assertEqual(reponse.status_code, 302)
+
+    @override_settings(GOOGLE_SHEETS_ID='')
+    def test_non_configure(self):
+        reponse = self.client.post(reverse('synchroniser_google_sheets'))
+        self.assertEqual(reponse.status_code, 302)
 
 
 class OcrAnalyseTests(TestCase):
@@ -230,8 +368,11 @@ class AjoutTests(TestCase):
     @override_settings(STATICFILES_STORAGE='django.contrib.staticfiles.storage.StaticFilesStorage')
     def test_pages_admin(self):
         self.ajouter_sans_google()
-        for nom in ('admin_dashboard', 'journal_operations'):
-            self.assertEqual(self.client.get(reverse(nom)).status_code, 200)
+        # Python 3.14 + Django 4.2 : le test client ne peut pas copier le contexte
+        # des gabarits rendus. On neutralise uniquement cette capture de contexte.
+        with patch('django.test.client.store_rendered_templates'):
+            for nom in ('admin_dashboard', 'journal_operations'):
+                self.assertEqual(self.client.get(reverse(nom)).status_code, 200)
 
     def ajouter_sans_google(self):
         with override_settings(GOOGLE_SHEETS_ID=''):

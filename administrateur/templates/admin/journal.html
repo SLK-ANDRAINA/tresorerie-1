@@ -26,6 +26,9 @@
                 <option value="Petite Caisse" {% if filtre_caisse == 'Petite Caisse' %}selected{% endif %}>Petite Caisse</option>
             </select>
         </label>
+        <label for="journal-recherche">Recherche
+            <input type="search" id="journal-recherche" name="q" value="{{ filtre_recherche }}" placeholder="Motif, détail…" aria-label="Recherche">
+        </label>
         <button type="submit" class="filtre-valider">Filtrer</button>
         <a href="{% url 'journal_operations' %}" class="filtre-reset">Réinitialiser</a>
     </form>

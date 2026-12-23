@@ -19,6 +19,17 @@
                 <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" aria-hidden="true"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-80h480l-160-240-120 160-90-120-110 200Z"/></svg>
                 <span>Importer une photo</span>
             </button>
+            <a href="{% url 'rapport_mensuel' %}" class="btn-ajouter">
+                <span>Rapport mensuel</span>
+            </a>
+            {% if google_sheets_configure %}
+            <form method="post" action="{% url 'synchroniser_google_sheets' %}" class="form-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-ajouter">
+                    <span>Synchroniser Google Sheets</span>
+                </button>
+            </form>
+            {% endif %}
         </div>
     </div>
     <div class="filtres" role="search" aria-label="Filtres des opérations">

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load formats %}
+
+{% block title %}Rapport mensuel{% endblock %}
+
+{% block content %}
+<div id="rapport" class="content-section">
+    <div class="page-entete">
+        <h1>RAPPORT MENSUEL</h1>
+    </div>
+
+    <form method="get" class="filtres" role="search" aria-label="Choix du mois">
+        <label for="rapport-mois">Mois
+            <input type="month" id="rapport-mois" name="mois" value="{{ mois_selectionne }}" aria-label="Mois">
+        </label>
+        <button type="submit" class="filtre-valider">Afficher</button>
+        <a href="{% url 'rapport_mensuel' %}" class="filtre-reset">Mois en cours</a>
+    </form>
+
+    <p class="journal-intro">Bilan de {{ rapport.libelle }} : entrées, sorties et solde par caisse.</p>
+
+    <div class="insights resume-caisse">
+        {% for caisse in rapport.caisses %}
+        <div class="resume-carte {% if caisse.type_caisse == 'Grande Caisse' %}resume-grande{% else %}resume-petite{% endif %}">
+            <h3>{{ caisse.type_caisse }}</h3>
+            <p>Entrées : <b>{{ caisse.entrees|ar }}</b></p>
+            <p>Sorties : <b>{{ caisse.sorties|ar }}</b></p>
+            <h1>{{ caisse.solde|ar }}</h1>
+            <small class="text-muted">Solde du mois</small>
+        </div>
+        {% endfor %}
+        <div class="resume-carte resume-total">
+            <h3>Total</h3>
+            <p>Entrées : <b>{{ rapport.total_entrees|ar }}</b></p>
+            <p>Sorties : <b>{{ rapport.total_sorties|ar }}</b></p>
+            <h1>{{ rapport.total_solde|ar }}</h1>
+            <small class="text-muted">Solde du mois</small>
+        </div>
+    </div>
+
+    <div class="recent-enter">
+        <h2>Opérations de {{ rapport.libelle }} ({{ rapport.operations|length }})</h2>
+        <table class="datatable" id="table-rapport" data-export-title="Rapport mensuel — {{ rapport.libelle }}">
+            <thead>
+                <tr>
+                    <th>Type Caisse</th>
+                    <th>Type Opération</th>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Montant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for op in rapport.operations %}
+                <tr>
+                    <td>{{ op.type_caisse }}</td>
+                    <td><span class="badge-operation {% if op.type_operation == 'Entrée' %}entree{% else %}sortie{% endif %}">{{ op.type_operation }}</span></td>
+                    <td>{{ op.date|date:"d/m/Y" }}</td>
+                    <td>{{ op.motif }}</td>
+                    <td>{{ op.somme|ar }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

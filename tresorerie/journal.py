@@ -1,6 +1,7 @@
 """Helpers pour le journal des opérations et la validation des champs."""
 from datetime import datetime
 
+from django.db.models import Q
 from django.utils.dateparse import parse_date
 
 from tresorerie.models import Caisse, JournalOperation
@@ -35,8 +36,8 @@ def _date_valide(texte):
         return None
 
 
-def filtrer_journal(debut='', fin='', caisse='', limite=500):
-    """Retourne les entrées du journal filtrées par date d'opération et par caisse."""
+def filtrer_journal(debut='', fin='', caisse='', recherche='', limite=500):
+    """Retourne les entrées du journal filtrées par date, caisse et texte libre."""
     entrees = JournalOperation.objects.select_related('utilisateur')
     date_debut = _date_valide(debut)
     if date_debut:
@@ -46,6 +47,14 @@ def filtrer_journal(debut='', fin='', caisse='', limite=500):
         entrees = entrees.filter(date__lte=date_fin)
     if caisse in dict(Caisse.TYPE_CAISSE_CHOICES):
         entrees = entrees.filter(type_caisse=caisse)
+    recherche = (recherche or '').strip()
+    if recherche:
+        entrees = entrees.filter(
+            Q(motif__icontains=recherche)
+            | Q(details__icontains=recherche)
+            | Q(type_caisse__icontains=recherche)
+            | Q(type_operation__icontains=recherche)
+        )
     return entrees[:limite]
 
 

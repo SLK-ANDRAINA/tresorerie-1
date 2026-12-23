@@ -8,7 +8,10 @@ from administrateur.views import (
     modifier_caisse,
     restaurer_caisse,
     ocr_photo,
+    rapport_mensuel_view,
     supprimer_caisse,
+    synchroniser_google_sheets_view,
+    utilisateurs_view,
 )
 from utilisateur.views import user_dashboard_view
 from .views import login_view
@@ -24,5 +27,9 @@ urlpatterns = [
     path('caisse/supprimer/', supprimer_caisse, name='supprimer_caisse'),
     path('caisse/restaurer/', restaurer_caisse, name='restaurer_caisse'),
     path('journal/', journal_view, name='journal_operations'),
+    path('rapport/', rapport_mensuel_view, name='rapport_mensuel'),
+    path('utilisateurs/', utilisateurs_view, name='gestion_utilisateurs'),
+    path('google-sheets/synchroniser/', synchroniser_google_sheets_view,
+         name='synchroniser_google_sheets'),
     path('caisse/ocr/', ocr_photo, name='ocr_photo'),
 ]

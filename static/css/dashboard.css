@@ -47,10 +47,12 @@
 
 html{
     font-size: 14px;
+    overflow-x: hidden;
 }
 
 body{
-    width: 100vw;
+    width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     font-size: 0.88rem;
@@ -839,6 +841,8 @@ main .filtres label {
 }
 
 main .filtres input[type="date"],
+main .filtres input[type="month"],
+main .filtres input[type="search"],
 main .filtres select {
     width: auto;
     height: 2.3rem;
@@ -878,6 +882,10 @@ main .filtres .filtre-reset {
 main .filtres .filtre-valider:hover,
 main .filtres .filtre-reset:hover {
     background: var(--color-primary-variant);
+}
+
+main .filtres input[type="search"] {
+    width: 12rem;
 }
 
 /* ==================================================
@@ -1702,4 +1710,133 @@ main .btn-ajouter:active {
     #table-corbeille td:nth-child(6)::before { content: "Supprimée par"; }
     #table-corbeille td:nth-child(7)::before { content: "Supprimée le"; }
     #table-corbeille td:nth-child(8)::before { content: "Actions"; }
+}
+
+/* ==================================================
+   RAPPORT MENSUEL ET GESTION DES UTILISATEURS
+   ================================================== */
+main .insights.resume-caisse p {
+    margin: 0 0 0.3rem;
+    font-size: 0.82rem;
+}
+
+main .carte-formulaire {
+    background: var(--color-white);
+    border-radius: var(--card-border-radius);
+    box-shadow: var(--box-shadow);
+    padding: var(--card-padding);
+    margin-top: 1.5rem;
+}
+
+main .carte-formulaire h2 {
+    margin-bottom: 0.8rem;
+}
+
+main .formulaire-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.8rem 1rem;
+    align-items: end;
+}
+
+main .formulaire-grille label {
+    display: block;
+    margin: 0 0 0.3rem;
+    padding: 0;
+    background: transparent;
+    color: var(--color-dark);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+main .formulaire-grille input {
+    width: 100%;
+    height: 2.3rem;
+    margin: 0;
+    padding: 0 0.6rem;
+    border: 1px solid var(--color-light);
+    border-radius: var(--border-radius-1);
+    background: var(--color-white);
+    color: var(--color-dark);
+    font-size: 0.82rem;
+}
+
+main .formulaire-grille .btn-ajouter {
+    height: 2.3rem;
+    margin: 0;
+}
+
+main .table-defilante {
+    overflow-x: auto;
+}
+
+main .table-gestion {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-white);
+    border-radius: var(--border-radius-2);
+    box-shadow: var(--box-shadow);
+}
+
+main .table-gestion th,
+main .table-gestion td {
+    text-align: left;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--color-light);
+    font-size: 0.84rem;
+    vertical-align: middle;
+}
+
+main .table-gestion th {
+    color: var(--color-info-dark);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+main .table-gestion tr:last-child td {
+    border-bottom: none;
+}
+
+main .table-gestion .col-actions {
+    white-space: normal;
+}
+
+main .table-gestion form.form-inline {
+    display: inline;
+}
+
+@media screen and (max-width: 768px) {
+    main .formulaire-grille {
+        grid-template-columns: 1fr;
+    }
+
+    #table-rapport td:nth-child(1)::before { content: "Type de caisse"; }
+    #table-rapport td:nth-child(2)::before { content: "Type d'opération"; }
+    #table-rapport td:nth-child(3)::before { content: "Date"; }
+    #table-rapport td:nth-child(4)::before { content: "Motif"; }
+    #table-rapport td:nth-child(5)::before { content: "Montant"; }
+}
+/* Indicateur de chargement sur les boutons de formulaire */
+.btn-chargement {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    opacity: 0.75;
+    cursor: wait;
+}
+
+.chargement-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: rotation-chargement 0.7s linear infinite;
+}
+
+@keyframes rotation-chargement {
+    to { transform: rotate(360deg); }
 }

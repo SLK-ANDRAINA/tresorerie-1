@@ -1,10 +1,13 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from tresorerie.decorators import role_required
-from tresorerie.google_sheets import synchroniser_sans_bloquer
+from tresorerie.google_sheets import est_configure, synchroniser, synchroniser_sans_bloquer
 from tresorerie.ocr import TAILLE_MAX, ErreurOcr, extraire_operations
 from tresorerie.journal import (
     enregistrer_journal,
@@ -12,8 +15,8 @@ from tresorerie.journal import (
     formater_ariary,
     valider_operation,
 )
-from tresorerie.models import Caisse
-from tresorerie.statistiques import calcul_total, graphique_mensuel
+from tresorerie.models import Caisse, CustomUser
+from tresorerie.statistiques import calcul_total, graphique_mensuel, rapport_mensuel
 
 
 @require_POST
@@ -75,6 +78,7 @@ def admin_dashboard_view(request):
         'operations_recentes': operations_recentes,
         'operations_toutes': operations_toutes,
         'graphique': graphique_mensuel(),
+        'google_sheets_configure': est_configure(),
     }
     return render(request, 'admin/dashboard.html', context)
 
@@ -85,7 +89,8 @@ def journal_view(request):
     filtre_debut = (request.GET.get('debut') or '').strip()
     filtre_fin = (request.GET.get('fin') or '').strip()
     filtre_caisse = (request.GET.get('caisse') or '').strip()
-    entrees = filtrer_journal(filtre_debut, filtre_fin, filtre_caisse)
+    filtre_recherche = (request.GET.get('q') or '').strip()
+    entrees = filtrer_journal(filtre_debut, filtre_fin, filtre_caisse, filtre_recherche)
     operations_supprimees = Caisse.all_objects.filter(supprime=True)
     return render(request, 'admin/journal.html', {
         'entrees_journal': entrees,
@@ -93,7 +98,124 @@ def journal_view(request):
         'filtre_debut': filtre_debut,
         'filtre_fin': filtre_fin,
         'filtre_caisse': filtre_caisse,
+        'filtre_recherche': filtre_recherche,
     })
+
+
+@login_required
+def rapport_mensuel_view(request):
+    """Rapport d'un mois : totaux par caisse et liste des opérations."""
+    mois = (request.GET.get('mois') or '').strip()
+    rapport = rapport_mensuel(mois)
+    return render(request, 'admin/rapport_mensuel.html', {
+        'rapport': rapport,
+        'mois_selectionne': rapport['mois'],
+    })
+
+
+def _utilisateur_depuis_post(request):
+    try:
+        return CustomUser.objects.get(pk=request.POST.get('id'))
+    except (CustomUser.DoesNotExist, ValueError, TypeError):
+        return None
+
+
+@role_required('admin')
+def utilisateurs_view(request):
+    """Gestion des comptes : création, modification, activation, mot de passe."""
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        if action == 'creer':
+            prenom = (request.POST.get('prenom') or '').strip()
+            nom = (request.POST.get('nom') or '').strip()
+            email = (request.POST.get('email') or '').strip().lower()
+            mdp = request.POST.get('mdp') or ''
+            mdp2 = request.POST.get('mdp2') or ''
+            if not all([prenom, nom, email, mdp]):
+                messages.error(request, 'Tous les champs sont requis.')
+            elif mdp != mdp2:
+                messages.error(request, 'Les mots de passe ne correspondent pas.')
+            elif len(mdp) < 6:
+                messages.error(request, 'Le mot de passe doit contenir au moins 6 caractères.')
+            elif CustomUser.objects.filter(email__iexact=email).exists():
+                messages.error(request, 'Cet email est déjà utilisé.')
+            else:
+                CustomUser.objects.create_user(
+                    email=email, password=mdp, first_name=prenom, last_name=nom)
+                messages.success(request, f'Compte créé pour {prenom} {nom}.')
+
+        elif action == 'modifier':
+            utilisateur = _utilisateur_depuis_post(request)
+            prenom = (request.POST.get('prenom') or '').strip()
+            nom = (request.POST.get('nom') or '').strip()
+            email = (request.POST.get('email') or '').strip().lower()
+            if utilisateur is None:
+                messages.error(request, 'Utilisateur introuvable.')
+            elif not all([prenom, nom, email]):
+                messages.error(request, 'Tous les champs sont requis.')
+            elif CustomUser.objects.filter(email__iexact=email).exclude(pk=utilisateur.pk).exists():
+                messages.error(request, 'Cet email est déjà utilisé.')
+            else:
+                utilisateur.first_name = prenom
+                utilisateur.last_name = nom
+                utilisateur.email = email
+                utilisateur.username = email
+                utilisateur.save(update_fields=['first_name', 'last_name', 'email', 'username'])
+                messages.success(request, 'Informations mises à jour.')
+
+        elif action == 'mot_de_passe':
+            utilisateur = _utilisateur_depuis_post(request)
+            mdp = request.POST.get('mdp') or ''
+            mdp2 = request.POST.get('mdp2') or ''
+            if utilisateur is None:
+                messages.error(request, 'Utilisateur introuvable.')
+            elif len(mdp) < 6:
+                messages.error(request, 'Le mot de passe doit contenir au moins 6 caractères.')
+            elif mdp != mdp2:
+                messages.error(request, 'Les mots de passe ne correspondent pas.')
+            else:
+                utilisateur.set_password(mdp)
+                utilisateur.save(update_fields=['password'])
+                if utilisateur == request.user:
+                    update_session_auth_hash(request, utilisateur)
+                messages.success(request, 'Mot de passe changé.')
+
+        elif action == 'basculer':
+            utilisateur = _utilisateur_depuis_post(request)
+            if utilisateur is None:
+                messages.error(request, 'Utilisateur introuvable.')
+            elif utilisateur == request.user:
+                messages.error(request, 'Vous ne pouvez pas désactiver votre propre compte.')
+            else:
+                utilisateur.is_active = not utilisateur.is_active
+                utilisateur.save(update_fields=['is_active'])
+                etat = 'activé' if utilisateur.is_active else 'désactivé'
+                messages.success(request, f'Compte {etat} : {utilisateur.email}.')
+
+        else:
+            messages.error(request, 'Action inconnue.')
+        return redirect('gestion_utilisateurs')
+
+    utilisateurs = CustomUser.objects.order_by(
+        '-is_superuser', 'last_name', 'first_name', 'email')
+    return render(request, 'admin/utilisateurs.html', {'utilisateurs': utilisateurs})
+
+
+@require_POST
+@role_required('admin')
+def synchroniser_google_sheets_view(request):
+    """Bouton « Synchroniser Google Sheets » du tableau de bord admin."""
+    if not est_configure():
+        messages.error(request, 'Google Sheets n\'est pas configuré (GOOGLE_SHEETS_ID vide).')
+    else:
+        try:
+            synchroniser()
+            messages.success(request, 'Google Sheets est à jour.')
+        except Exception as erreur:
+            messages.error(request,
+                           f'Échec de la synchronisation Google Sheets : {type(erreur).__name__}')
+    return redirect('admin_dashboard')
 
 
 @require_POST
